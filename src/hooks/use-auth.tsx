@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
+        console.log("Authenticated UID:", firebaseUser.uid);
         const userDocRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userDocRef);
         
@@ -61,8 +62,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 name: firebaseUser.displayName || "Learner",
                 email: firebaseUser.email,
                 createdAt: new Date().toISOString(),
-                cognitiveStabilityIndex: 0,
-                role: "student"
             };
             try {
               await setDoc(userDocRef, newUserData);
@@ -78,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         }
       } else {
+        console.log("Auth: User is signed out.");
         setUser(null);
       }
       setLoading(false);
@@ -106,8 +106,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           name: name,
           email: email,
           createdAt: new Date().toISOString(),
-          cognitiveStabilityIndex: 0,
-          role: "student"
       });
       console.log("User document created successfully on signup.");
     } catch(error) {

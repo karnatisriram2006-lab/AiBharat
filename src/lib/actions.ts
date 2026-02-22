@@ -14,18 +14,24 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc } from 'firebase/firestore';
 
 export async function addTopic(uid: string, title: string): Promise<{ success: boolean; message: string; }> {
-  console.log(`addTopic Action triggered for UID: ${uid}`);
-  if (!uid || !db) {
-    const errorMsg = 'User not authenticated or database not available. Blocking write.';
-    console.error(`Firestore Error: ${errorMsg}`);
+  if (!uid) {
+    const errorMsg = 'User not authenticated. Blocking write.';
+    console.error(`addTopic Error: ${errorMsg}`);
     return { success: false, message: errorMsg };
   }
+  if (!db) {
+    const errorMsg = 'Database not available. Blocking write.';
+    console.error(`addTopic Error: ${errorMsg}`);
+    return { success: false, message: errorMsg };
+  }
+
   const validatedFields = z.object({
     title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
   }).safeParse({ title });
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.flatten().fieldErrors.title?.[0] ?? 'Invalid title.' };
+    const errorMsg = validatedFields.error.flatten().fieldErrors.title?.[0] ?? 'Invalid title.';
+    return { success: false, message: errorMsg };
   }
   
   const now = new Date();
@@ -40,8 +46,9 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
   };
 
   try {
-    const userTopicsCollection = collection(db, 'users', uid, 'topics');
-    console.log(`Writing to Firestore path: users/${uid}/topics`);
+    const path = `users/${uid}/topics`;
+    console.log("Writing to:", path);
+    const userTopicsCollection = collection(db, path);
     await addDoc(userTopicsCollection, newTopicData);
     console.log("Topic successfully created in Firestore.");
     
@@ -49,7 +56,7 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
   } catch (error: any) {
     console.error("Firestore write failed:", error.code, error.message);
     if (error.code === 'permission-denied') {
-        return { success: false, message: 'Permission Denied. Please ensure your Firestore security rules are published correctly.' };
+        return { success: false, message: 'Permission Denied. Please ensure your Firestore security rules are published correctly and you are logged in.' };
     }
     return { success: false, message: 'Failed to save topic to the database.' };
   }
@@ -58,16 +65,20 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
 export async function getTopics(uid: string): Promise<{ success: boolean; topics: Topic[]; error?: string; }> {
   if (!uid || !db) {
     const errorMsg = "Firestore Error: User not authenticated or database not available.";
+    console.error(errorMsg);
     return { success: false, topics: [], error: errorMsg };
   }
   try {
-    const topicsCollection = collection(db, 'users', uid, 'topics');
+    const path = `users/${uid}/topics`;
+    console.log("Reading from:", path);
+    const topicsCollection = collection(db, path);
     const topicSnapshot = await getDocs(topicsCollection);
     const topicsList = topicSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
     return { success: true, topics: topicsList };
   } catch (error: any) {
+    console.error("Firestore getTopics failed:", error.code, error.message);
     const userMessage = error.code === 'permission-denied' 
-        ? 'Permission Denied. Your request to fetch topics was blocked by Firestore security rules. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.'
+        ? 'Permission Denied. Your request to fetch topics was blocked by Firestore security rules.'
         : `An error occurred while fetching topics: ${error.message}`;
     return { success: false, topics: [], error: userMessage };
   }
@@ -76,18 +87,23 @@ export async function getTopics(uid: string): Promise<{ success: boolean; topics
 export async function getTopicById(uid: string, id: string): Promise<{ success: boolean; topic?: Topic; error?: string; }> {
   if (!uid || !db) {
     const errorMsg = "Firestore Error: User not authenticated or database not available.";
+    console.error(errorMsg);
     return { success: false, error: errorMsg };
   }
   try {
-    const topicDocRef = doc(db, 'users', uid, 'topics', id);
+    const path = `users/${uid}/topics/${id}`;
+    console.log("Reading from:", path);
+    const topicDocRef = doc(db, path);
     const topicSnap = await getDoc(topicDocRef);
     if (topicSnap.exists()) {
       return { success: true, topic: { id: topicSnap.id, ...topicSnap.data() } as Topic };
     }
     return { success: false, error: "Topic not found." };
-  } catch (error: any) {
+  } catch (error: any)
+  {
+    console.error("Firestore getTopicById failed:", error.code, error.message);
     const userMessage = error.code === 'permission-denied'
-        ? 'Permission Denied. Your request to fetch this topic was blocked. Please check and publish your Firestore security rules from your Firebase Console.'
+        ? 'Permission Denied. Your request to fetch this topic was blocked by security rules.'
         : `An error occurred while fetching the topic: ${error.message}`;
     return { success: false, error: userMessage };
   }
@@ -125,7 +141,9 @@ export async function submitQuizAnswerAction(
   }
 
   try {
-    const topicDocRef = doc(db, 'users', uid, 'topics', topicId);
+    const path = `users/${uid}/topics/${topicId}`;
+    console.log("Updating document at:", path);
+    const topicDocRef = doc(db, path);
     const topicSnap = await getDoc(topicDocRef);
 
     if (!topicSnap.exists()) {

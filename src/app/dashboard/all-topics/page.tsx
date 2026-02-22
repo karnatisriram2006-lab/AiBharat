@@ -25,12 +25,12 @@ export default function AllTopicsPage() {
     }
 
     setIsLoading(true);
-    console.log(`Setting up listener for UID: ${user.uid} on path: users/${user.uid}/topics`);
+    console.log("Reading from:", `users/${user?.uid}/topics`);
     const topicsCollection = collection(db, 'users', user.uid, 'topics');
     
     const unsubscribe = onSnapshot(topicsCollection, 
       (snapshot) => {
-        console.log(`Received snapshot with ${snapshot.docs.length} docs.`);
+        console.log(`AllTopicsPage: Received snapshot with ${snapshot.docs.length} docs.`);
         const topicsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
         const allTopicsSorted = [...topicsData].sort((a, b) => a.title.localeCompare(b.title));
         setTopics(allTopicsSorted);
@@ -38,9 +38,9 @@ export default function AllTopicsPage() {
         setError(null);
       }, 
       (err) => {
-        console.error("Firestore onSnapshot error in all-topics:", err);
+        console.error("Firestore onSnapshot error in all-topics:", err.code, err.message);
         if (err.code === 'permission-denied') {
-          setError("ACTION REQUIRED: Your Firestore Security Rules are blocking your app. The rules you published are not correct. You must copy the rules from `firestore.rules` and publish them in your Firebase Console to fix this.");
+          setError("Permission Denied. Check Firestore rules and authentication state.");
         } else {
           setError("An unexpected error occurred while fetching your topics.");
         }
@@ -77,28 +77,9 @@ export default function AllTopicsPage() {
       {error && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Action Required: Security Rules Mismatch</AlertTitle>
+          <AlertTitle>Error Fetching Data</AlertTitle>
           <AlertDescription>
-            <div className="space-y-2">
-                <p>Your app is being blocked by your database security rules. This indicates that the rules published in your Firebase project are incorrect.</p>
-                <p className="font-semibold">To fix this, you must manually publish the correct rules:</p>
-                <ol className="list-decimal list-inside space-y-1 text-sm">
-                    <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-foreground">firestore.rules</code> file from the file explorer.</li>
-                    <li>Copy its entire contents.</li>
-                    <li>
-                        <a 
-                            href={`https://console.firebase.google.com/project/${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}/firestore/rules`} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="underline font-medium hover:text-destructive-foreground"
-                        >
-                            Click here to open the Firestore Rules editor
-                        </a>
-                        , then delete the current rules and paste the new ones.
-                    </li>
-                    <li>Click **Publish**. The app will work immediately after.</li>
-                </ol>
-            </div>
+            {error}
           </AlertDescription>
         </Alert>
       )}

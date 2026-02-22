@@ -1,24 +1,27 @@
-import Link from 'next/link';
-import { getTopics } from '@/lib/actions';
-import { MemoryOrb } from '@/components/dashboard/memory-orb';
 
-export default async function LandingPage() {
-  const topics = await getTopics();
-  const globalStabilityIndex =
-    topics.length > 0
-      ? topics.reduce((acc, topic) => acc + topic.stabilityScore, 0) / topics.length
-      : 0;
+'use client';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useAuth } from '@/hooks/use-auth';
+import { Loader2 } from 'lucide-react';
+
+export default function RootPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading) {
+      if (user) {
+        router.replace('/dashboard');
+      } else {
+        router.replace('/auth');
+      }
+    }
+  }, [user, loading, router]);
 
   return (
-    <div className="flex flex-col min-h-screen items-center justify-center p-4">
-      <Link href="/dashboard" className="group flex flex-col items-center justify-center text-center relative animate-fade-in-up">
-        <MemoryOrb stabilityIndex={globalStabilityIndex} />
-        <p
-          className="mt-12 font-headline text-xl tracking-display text-foreground/60 transition-colors group-hover:text-foreground"
-        >
-          Enter Cognitive Workspace
-        </p>
-      </Link>
+     <div className="flex h-screen w-full items-center justify-center bg-background">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
     </div>
   );
 }

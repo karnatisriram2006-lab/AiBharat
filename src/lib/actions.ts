@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -12,12 +13,14 @@ import { mockTopics } from './data';
 import type { Topic, Revision } from './types';
 import { addDays } from 'date-fns';
 import { calculateRetrievability } from '@/lib/memory';
+import { getAuth } from 'firebase/auth';
 
 const addTopicSchema = z.object({
   title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
 });
 
 export async function addTopic(prevState: any, formData: FormData) {
+  // TODO: Add user scoping
   const validatedFields = addTopicSchema.safeParse({
     title: formData.get('title'),
   });
@@ -52,11 +55,13 @@ export async function addTopic(prevState: any, formData: FormData) {
 
 export async function getTopics(): Promise<Topic[]> {
   // Simulate fetching from Firestore
+  // TODO: Fetch based on current user
   return Promise.resolve(mockTopics);
 }
 
 export async function getTopicById(id: string): Promise<Topic | undefined> {
   // Simulate fetching from Firestore
+  // TODO: Fetch based on current user
   const topic = mockTopics.find((t) => t.id === id);
   return Promise.resolve(topic);
 }
@@ -86,6 +91,7 @@ export async function submitQuizAnswerAction(
   wasCorrect: boolean,
   questionType: 'conceptual' | 'application' | 'scenario'
 ): Promise<QuizResult> {
+  // TODO: Fetch based on current user
   const topicIndex = mockTopics.findIndex((t) => t.id === topicId);
   if (topicIndex === -1) {
     notFound();
@@ -129,6 +135,7 @@ export async function submitQuizAnswerAction(
   };
 
   // Update mock data
+  // TODO: Update user-specific data in Firestore
   mockTopics[topicIndex] = topicAfter;
 
   const retrievabilityAfter = calculateRetrievability(topicAfter);

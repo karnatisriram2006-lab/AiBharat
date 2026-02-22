@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -10,6 +11,7 @@ import { Home, Target, BrainCircuit, Settings, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 
 const menuItems = [
   { href: '/dashboard', label: 'Workspace', icon: Home },
@@ -20,12 +22,13 @@ const menuItems = [
 
 export function NeuralRail() {
   const pathname = usePathname();
+  const { signOut } = useAuth();
 
   return (
     <TooltipProvider delayDuration={0}>
       <aside className="fixed left-0 top-0 z-50 flex h-full w-14 flex-col items-center justify-between border-r border-glass-border bg-primary/10 py-4 backdrop-blur-xl">
         <div className="flex flex-col items-center gap-4">
-            <Link href="/" aria-label="Home">
+            <Link href="/dashboard" aria-label="Home">
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
@@ -73,12 +76,12 @@ export function NeuralRail() {
         <div className="flex flex-col items-center gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Link
-                href="#"
+              <button
+                onClick={signOut}
                 className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground"
               >
                 <LogOut className="h-5 w-5" />
-              </Link>
+              </button>
             </TooltipTrigger>
             <TooltipContent side="right" className="border-glass-border bg-surface backdrop-blur-lg">
               Logout

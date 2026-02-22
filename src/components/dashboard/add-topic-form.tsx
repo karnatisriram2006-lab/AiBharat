@@ -62,11 +62,11 @@ export function AddTopicForm() {
             aria-label="New study topic title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            disabled={pending}
+            disabled={pending || !user}
           />
         </CardContent>
         <CardFooter>
-          <Button type="submit" disabled={pending || !title.trim()} className="w-full">
+          <Button type="submit" disabled={!user || pending || !title.trim()} className="w-full">
             {pending ? <Loader2 className="animate-spin" /> : <PlusCircle />}
             {pending ? 'Adding...' : 'Add Topic'}
           </Button>

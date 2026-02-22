@@ -57,6 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
         } else {
             console.warn(`Auth: User document not found for authenticated user UID: ${firebaseUser.uid}.`);
+            // This can happen if the user was created before the firestore document creation logic was in place
+            // Or if the document was deleted. We can try to self-heal here.
             console.log("Auth: Starting self-healing process to create user document...");
             const newUserData = {
                 name: firebaseUser.displayName || "Learner",
@@ -73,6 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               });
             } catch (error) {
               console.error("Auth: CRITICAL - Self-healing failed. Could not create user document:", error);
+              // If we can't create the doc, we should probably sign the user out
+              // to avoid an inconsistent state.
               await firebaseSignOut(auth);
             }
         }
@@ -110,6 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log("User document created successfully on signup.");
     } catch(error) {
         console.error("Firestore error during user document creation:", error);
+        // We might want to handle this more gracefully, e.g., by deleting the created user
+        // to allow them to try signing up again. For now, we just log the error.
     }
 
     return userCredential;

@@ -19,24 +19,21 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
     console.error(`addTopic Error: ${errorMsg}`);
     return { success: false, message: errorMsg };
   }
+  
   if (!db) {
     const errorMsg = 'Database not available. Blocking write.';
     console.error(`addTopic Error: ${errorMsg}`);
     return { success: false, message: errorMsg };
   }
-
-  const validatedFields = z.object({
-    title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
-  }).safeParse({ title });
-
-  if (!validatedFields.success) {
-    const errorMsg = validatedFields.error.flatten().fieldErrors.title?.[0] ?? 'Invalid title.';
-    return { success: false, message: errorMsg };
-  }
   
+  if (!title || title.trim().length < 3) {
+      const errorMsg = 'Topic title must be at least 3 characters long.';
+      return { success: false, message: errorMsg };
+  }
+
   const now = new Date();
   const newTopicData = {
-    title: validatedFields.data.title,
+    title: title,
     createdAt: now.toISOString(),
     stabilityScore: 2,
     difficultyScore: 1,
@@ -45,20 +42,23 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
     revisionHistory: [],
   };
 
+  const path = `users/${uid}/topics`;
+  console.log("Authenticated UID:", uid);
+  console.log("Writing to path:", path);
+
   try {
-    const path = `users/${uid}/topics`;
-    console.log("Writing to:", path);
     const userTopicsCollection = collection(db, path);
     await addDoc(userTopicsCollection, newTopicData);
-    console.log("Topic successfully created in Firestore.");
-    
-    return { success: true, message: `Topic "${validatedFields.data.title}" added.` };
+    const successMsg = `Topic "${title}" successfully added.`;
+    console.log(successMsg);
+    return { success: true, message: successMsg };
   } catch (error: any) {
     console.error("Firestore write failed:", error.code, error.message);
+    let userMessage = 'Failed to save topic to the database.';
     if (error.code === 'permission-denied') {
-        return { success: false, message: 'Permission Denied. Please ensure your Firestore security rules are published correctly and you are logged in.' };
+        userMessage = 'Permission Denied. Please ensure your Firestore security rules are published correctly and you are logged in.';
     }
-    return { success: false, message: 'Failed to save topic to the database.' };
+    return { success: false, message: userMessage };
   }
 }
 

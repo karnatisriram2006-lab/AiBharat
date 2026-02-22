@@ -44,8 +44,9 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
     console.log(`Query path for new topic: users/${uid}/topics`); // DEBUG
     await addDoc(userTopicsCollection, newTopicData);
     
-    revalidatePath('/dashboard');
-    revalidatePath('/dashboard/all-topics');
+    // The dashboard page will refetch on its own after this action is successful.
+    // revalidatePath('/dashboard');
+    // revalidatePath('/dashboard/all-topics');
     return { success: true, message: `Topic "${validatedFields.data.title}" added.` };
   } catch (error: any) {
     console.error("Firestore Error on addTopic:", error.code, error.message); // DEBUG

@@ -1,3 +1,4 @@
+
 export type Revision = {
   date: string; // ISO string
   questionType: 'conceptual' | 'application' | 'scenario';
@@ -8,7 +9,6 @@ export type Revision = {
 
 export type Topic = {
   id:string;
-  userId: string;
   title: string;
   createdAt: string; // ISO string
   

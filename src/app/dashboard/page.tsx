@@ -2,7 +2,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getTopics } from '@/lib/actions';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { calculateRetrievability } from '@/lib/memory';
 import { AddTopicForm } from '@/components/dashboard/add-topic-form';
 import { CognitiveRiskZone } from '@/components/dashboard/cognitive-risk-zone';
@@ -21,32 +22,40 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchTopics = async () => {
-    if (user) {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const result = await getTopics(user.uid);
-        if (result.success) {
-          setTopics(result.topics);
+  useEffect(() => {
+    if (!user) {
+      setIsLoading(false);
+      return; // Wait for user to be authenticated
+    }
+
+    setIsLoading(true);
+    console.log(`Setting up real-time listener for UID: ${user.uid}`);
+    const topicsCollection = collection(db, 'users', user.uid, 'topics');
+    
+    const unsubscribe = onSnapshot(topicsCollection, 
+      (snapshot) => {
+        console.log(`Live data received: ${snapshot.docs.length} topics.`);
+        const topicsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
+        setTopics(topicsData);
+        setIsLoading(false);
+        setError(null);
+      }, 
+      (err) => {
+        console.error("Firestore onSnapshot error:", err);
+        if (err.code === 'permission-denied') {
+          setError("Permission Denied. Your request to fetch topics was blocked by Firestore security rules. Please go to your Firebase Console, navigate to the Firestore 'Rules' tab, and ensure your rules have been published correctly.");
         } else {
-          setError(result.error || 'An unknown error occurred.');
+          setError("An unexpected error occurred while fetching your topics.");
         }
-      } catch (error) {
-        console.error("Failed to fetch dashboard topics:", error);
-        setError('An unexpected client-side error occurred while fetching topics.');
-      } finally {
         setIsLoading(false);
       }
-    }
-  };
+    );
 
-  useEffect(() => {
-    if (user) {
-      fetchTopics();
-    } else {
-      setIsLoading(false);
-    }
+    // Cleanup subscription on component unmount
+    return () => {
+      console.log("Cleaning up dashboard listener.");
+      unsubscribe();
+    };
   }, [user]);
 
   if (isLoading) {
@@ -91,7 +100,7 @@ export default function DashboardPage() {
       
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 lg:gap-14">
         <div className="lg:col-span-2 space-y-12">
-           <AddTopicForm onTopicAdded={fetchTopics} />
+           <AddTopicForm />
            <TopicList 
               title="Ready for Revision"
               topics={topicsDueForRevision}

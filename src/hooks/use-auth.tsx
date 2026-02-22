@@ -66,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             };
             try {
               await setDoc(userDocRef, newUserData);
+              console.log("Self-healing: User document created successfully.");
               setUser({
                   uid: firebaseUser.uid,
                   email: firebaseUser.email,
@@ -96,18 +97,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
     const firebaseUser = userCredential.user;
 
-    // DEBUG: Verify UID and path
-    console.log("Authenticated UID:", firebaseUser.uid);
-    console.log("Writing to path:", `users/${firebaseUser.uid}`);
+    const userDocRef = doc(db, "users", firebaseUser.uid);
+    
+    console.log("SignUp successful for UID:", firebaseUser.uid);
+    console.log("Creating user document at path:", `users/${firebaseUser.uid}`);
 
-    // Create a user document in Firestore
-    await setDoc(doc(db, "users", firebaseUser.uid), {
-        name: name,
-        email: email,
-        createdAt: new Date().toISOString(),
-        cognitiveStabilityIndex: 0,
-        role: "student"
-    });
+    try {
+      await setDoc(userDocRef, {
+          name: name,
+          email: email,
+          createdAt: new Date().toISOString(),
+          cognitiveStabilityIndex: 0,
+          role: "student"
+      });
+      console.log("User document created successfully on signup.");
+    } catch(error) {
+        console.error("Firestore error during user document creation:", error);
+        // This is a critical error, but we'll let the self-healing mechanism handle it on next login.
+    }
 
     return userCredential;
   };

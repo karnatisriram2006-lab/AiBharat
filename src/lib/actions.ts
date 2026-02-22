@@ -14,10 +14,11 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc } from 'firebase/firestore';
 
 export async function addTopic(uid: string, title: string): Promise<{ success: boolean; message: string; }> {
-  console.log(`Attempting to add topic for UID: ${uid}`); // DEBUG
+  console.log(`addTopic Action triggered for UID: ${uid}`);
   if (!uid || !db) {
-    console.error("Firestore Error: User not authenticated or database not available.");
-    return { success: false, message: 'User not authenticated or database not available.' };
+    const errorMsg = 'User not authenticated or database not available. Blocking write.';
+    console.error(`Firestore Error: ${errorMsg}`);
+    return { success: false, message: errorMsg };
   }
   const validatedFields = z.object({
     title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
@@ -40,34 +41,31 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
 
   try {
     const userTopicsCollection = collection(db, 'users', uid, 'topics');
-    console.log(`Query path for new topic: users/${uid}/topics`); // DEBUG
+    console.log(`Writing to Firestore path: users/${uid}/topics`);
     await addDoc(userTopicsCollection, newTopicData);
+    console.log("Topic successfully created in Firestore.");
     
     return { success: true, message: `Topic "${validatedFields.data.title}" added.` };
   } catch (error: any) {
-    console.error("Firestore Error on addTopic:", error.code, error.message); // DEBUG
+    console.error("Firestore write failed:", error.code, error.message);
     if (error.code === 'permission-denied') {
-        return { success: false, message: 'Permission Denied. Ensure you have published the correct Firestore rules.' };
+        return { success: false, message: 'Permission Denied. Please ensure your Firestore security rules are published correctly.' };
     }
-    return { success: false, message: 'Failed to add topic. Check Firestore permissions.' };
+    return { success: false, message: 'Failed to save topic to the database.' };
   }
 }
 
 export async function getTopics(uid: string): Promise<{ success: boolean; topics: Topic[]; error?: string; }> {
-  console.log(`Attempting to get topics for UID: ${uid}`); // DEBUG
   if (!uid || !db) {
     const errorMsg = "Firestore Error: User not authenticated or database not available.";
-    console.error(errorMsg);
     return { success: false, topics: [], error: errorMsg };
   }
   try {
     const topicsCollection = collection(db, 'users', uid, 'topics');
-    console.log(`Query path for getTopics: users/${uid}/topics`); // DEBUG
     const topicSnapshot = await getDocs(topicsCollection);
     const topicsList = topicSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
     return { success: true, topics: topicsList };
   } catch (error: any) {
-    console.error("Firestore Error on getTopics:", error.code, error.message); // DEBUG
     const userMessage = error.code === 'permission-denied' 
         ? 'Permission Denied. Your request to fetch topics was blocked by Firestore security rules. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.'
         : `An error occurred while fetching topics: ${error.message}`;
@@ -76,22 +74,18 @@ export async function getTopics(uid: string): Promise<{ success: boolean; topics
 }
 
 export async function getTopicById(uid: string, id: string): Promise<{ success: boolean; topic?: Topic; error?: string; }> {
-  console.log(`Attempting to get topic by ID for UID: ${uid}`); // DEBUG
   if (!uid || !db) {
     const errorMsg = "Firestore Error: User not authenticated or database not available.";
-    console.error(errorMsg);
     return { success: false, error: errorMsg };
   }
   try {
     const topicDocRef = doc(db, 'users', uid, 'topics', id);
-    console.log(`Query path for getTopicById: users/${uid}/topics/${id}`); // DEBUG
     const topicSnap = await getDoc(topicDocRef);
     if (topicSnap.exists()) {
       return { success: true, topic: { id: topicSnap.id, ...topicSnap.data() } as Topic };
     }
     return { success: false, error: "Topic not found." };
   } catch (error: any) {
-    console.error("Firestore Error on getTopicById:", error.code, error.message); // DEBUG
     const userMessage = error.code === 'permission-denied'
         ? 'Permission Denied. Your request to fetch this topic was blocked. Please check and publish your Firestore security rules from your Firebase Console.'
         : `An error occurred while fetching the topic: ${error.message}`;
@@ -108,8 +102,6 @@ export async function generateQuizQuestionAction(
     return output;
   } catch (error) {
     console.error('Error in quiz generation flow:', error);
-    // In a real app, you might want to return a more user-friendly error object
-    // instead of throwing, but for now, this will propagate the error up.
     throw new Error('Failed to get response from AI. Please try again.');
   }
 }
@@ -128,15 +120,12 @@ export async function submitQuizAnswerAction(
   wasCorrect: boolean,
   questionType: 'conceptual' | 'application' | 'scenario'
 ): Promise<QuizResult> {
-  console.log(`Attempting to submit quiz answer for UID: ${uid}, TopicID: ${topicId}`); // DEBUG
   if (!uid || !db) {
-    console.error("Firestore Error: User not authenticated or database not available.");
     throw new Error("User not authenticated or database not available.");
   }
 
   try {
     const topicDocRef = doc(db, 'users', uid, 'topics', topicId);
-    console.log(`Query path for quiz submission: users/${uid}/topics/${topicId}`); // DEBUG
     const topicSnap = await getDoc(topicDocRef);
 
     if (!topicSnap.exists()) {
@@ -189,7 +178,7 @@ export async function submitQuizAnswerAction(
 
     return { topicBefore, topicAfter, wasCorrect, retrievabilityBefore, retrievabilityAfter };
   } catch (error: any) {
-    console.error("Firestore Error on submitQuizAnswerAction:", error.code, error.message); // DEBUG
+    console.error("Firestore Error on submitQuizAnswerAction:", error.code, error.message);
     throw new Error('Failed to submit answer. Please check your permissions.');
   }
 }

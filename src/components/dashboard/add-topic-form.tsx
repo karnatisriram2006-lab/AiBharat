@@ -9,7 +9,7 @@ import { PlusCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 
-export function AddTopicForm({ onTopicAdded }: { onTopicAdded: () => void }) {
+export function AddTopicForm() {
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [pending, setPending] = useState(false);
@@ -21,12 +21,16 @@ export function AddTopicForm({ onTopicAdded }: { onTopicAdded: () => void }) {
     if (!user) {
       toast({
         variant: "destructive",
-        title: 'Error',
+        title: 'Authentication Error',
         description: 'You must be logged in to add a topic.',
       });
       return;
     }
     setPending(true);
+
+    console.log("Current UID:", user.uid);
+    console.log("Preparing to write to path:", `users/${user.uid}/topics`);
+    
     const result = await addTopic(user.uid, title);
     setPending(false);
 
@@ -37,11 +41,10 @@ export function AddTopicForm({ onTopicAdded }: { onTopicAdded: () => void }) {
       });
       formRef.current?.reset();
       setTitle('');
-      onTopicAdded();
     } else {
       toast({
         variant: "destructive",
-        title: 'Error',
+        title: 'Error Adding Topic',
         description: result.message,
       });
     }

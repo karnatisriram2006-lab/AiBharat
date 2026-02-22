@@ -2,7 +2,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getTopics } from '@/lib/actions';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { calculateRetrievability } from '@/lib/memory';
 import { TopicList } from '@/components/dashboard/topic-list';
 import { AlertTriangle } from 'lucide-react';
@@ -18,26 +19,33 @@ export default function WeakAreasPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
-      setIsLoading(true);
-      setError(null);
-      getTopics(user.uid)
-        .then(result => {
-          if (result.success) {
-            setTopics(result.topics);
-          } else {
-            setError(result.error || 'An unknown error occurred.');
-          }
-          setIsLoading(false);
-        })
-        .catch(error => {
-          console.error("Failed to load topics for weak areas:", error);
-          setError('An unexpected client-side error occurred while fetching topics.');
-          setIsLoading(false);
-        });
-    } else {
+    if (!user) {
         setIsLoading(false);
+        return;
     }
+
+    setIsLoading(true);
+    console.log(`Setting up listener for UID: ${user.uid} on path: users/${user.uid}/topics`);
+    const topicsCollection = collection(db, 'users', user.uid, 'topics');
+
+    const unsubscribe = onSnapshot(topicsCollection, 
+      (snapshot) => {
+        console.log(`Received snapshot with ${snapshot.docs.length} docs.`);
+        setTopics(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic)));
+        setIsLoading(false);
+        setError(null);
+      }, 
+      (err) => {
+        console.error("Firestore onSnapshot error in weak-areas:", err);
+        setError("Permission Denied. Your request to fetch topics was blocked by Firestore security rules. Please go to your Firebase Console, navigate to the Firestore 'Rules' tab, and ensure your rules have been published correctly.");
+        setIsLoading(false);
+      }
+    );
+
+    return () => {
+      console.log("Cleaning up weak-areas listener.");
+      unsubscribe();
+    };
   }, [user]);
 
   if (isLoading) {

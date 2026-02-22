@@ -44,7 +44,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
-        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+        const userDocRef = doc(db, 'users', firebaseUser.uid);
+        const userDoc = await getDoc(userDocRef);
+        
         if (userDoc.exists()) {
           setUser({ 
             uid: firebaseUser.uid, 
@@ -52,8 +54,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             name: userDoc.data().name 
           });
         } else {
-            // This case might happen if the user doc creation failed during signup
-            setUser({ uid: firebaseUser.uid, email: firebaseUser.email, name: 'User' });
+            // Self-healing: If user is authenticated but doc doesn't exist, create it.
+            // This handles users who signed up before the setDoc logic was in place.
+            console.warn(`User document not found for UID: ${firebaseUser.uid}. Creating it now.`);
+            const newUserData = {
+                name: firebaseUser.displayName || "Learner",
+                email: firebaseUser.email,
+                createdAt: new Date().toISOString(),
+                cognitiveStabilityIndex: 0,
+                role: "student"
+            };
+            try {
+              await setDoc(userDocRef, newUserData);
+              setUser({
+                  uid: firebaseUser.uid,
+                  email: firebaseUser.email,
+                  name: newUserData.name
+              });
+            } catch (error) {
+              console.error("Failed to create user document on-the-fly:", error);
+              // Sign out the user if doc creation fails to prevent inconsistent state
+              await firebaseSignOut(auth);
+            }
         }
       } else {
         setUser(null);

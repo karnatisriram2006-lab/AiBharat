@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef } from 'react';
@@ -27,9 +28,6 @@ export function AddTopicForm() {
       return;
     }
     setPending(true);
-
-    console.log("Current UID:", user.uid);
-    console.log("Preparing to write to path:", `users/${user.uid}/topics`);
     
     const result = await addTopic(user.uid, title);
     setPending(false);

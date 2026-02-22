@@ -32,7 +32,7 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
   const newTopicData = {
     title: validatedFields.data.title,
     createdAt: now.toISOString(),
-    stabilityScore: 5,
+    stabilityScore: 2, // Adjusted as per audit
     difficultyScore: 1,
     lastReviewedAt: now.toISOString(),
     nextReviewAt: addDays(now, 1).toISOString(),
@@ -42,7 +42,7 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
 
   try {
     const userTopicsCollection = collection(db, 'users', uid, 'topics');
-    console.log(`Query path: users/${uid}/topics`); // DEBUG
+    console.log(`Query path for new topic: users/${uid}/topics`); // DEBUG
     await addDoc(userTopicsCollection, newTopicData);
     
     revalidatePath('/dashboard');
@@ -50,7 +50,10 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
     return { success: true, message: `Topic "${validatedFields.data.title}" added.` };
   } catch (error: any) {
     console.error("Firestore Error on addTopic:", error.code, error.message); // DEBUG
-    return { success: false, message: 'Failed to add topic. Check permissions.' };
+    if (error.code === 'permission-denied') {
+        return { success: false, message: 'Permission Denied. Ensure you have published the correct Firestore rules.' };
+    }
+    return { success: false, message: 'Failed to add topic. Check Firestore permissions.' };
   }
 }
 
@@ -63,13 +66,15 @@ export async function getTopics(uid: string): Promise<{ success: boolean; topics
   }
   try {
     const topicsCollection = collection(db, 'users', uid, 'topics');
-    console.log(`Query path: users/${uid}/topics`); // DEBUG
+    console.log(`Query path for getTopics: users/${uid}/topics`); // DEBUG
     const topicSnapshot = await getDocs(topicsCollection);
     const topicsList = topicSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
     return { success: true, topics: topicsList };
   } catch (error: any) {
     console.error("Firestore Error on getTopics:", error.code, error.message); // DEBUG
-    const userMessage = 'Failed to fetch topics. This is likely a permissions issue. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.';
+    const userMessage = error.code === 'permission-denied' 
+        ? 'Permission Denied. Your request to fetch topics was blocked by Firestore security rules. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.'
+        : `An error occurred while fetching topics: ${error.message}`;
     return { success: false, topics: [], error: userMessage };
   }
 }
@@ -83,7 +88,7 @@ export async function getTopicById(uid: string, id: string): Promise<{ success: 
   }
   try {
     const topicDocRef = doc(db, 'users', uid, 'topics', id);
-    console.log(`Query path: users/${uid}/topics/${id}`); // DEBUG
+    console.log(`Query path for getTopicById: users/${uid}/topics/${id}`); // DEBUG
     const topicSnap = await getDoc(topicDocRef);
     if (topicSnap.exists()) {
       return { success: true, topic: { id: topicSnap.id, ...topicSnap.data() } as Topic };
@@ -91,10 +96,13 @@ export async function getTopicById(uid: string, id: string): Promise<{ success: 
     return { success: false, error: "Topic not found." };
   } catch (error: any) {
     console.error("Firestore Error on getTopicById:", error.code, error.message); // DEBUG
-    const userMessage = 'Failed to fetch topic. This is likely a permissions issue. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.';
+    const userMessage = error.code === 'permission-denied'
+        ? 'Permission Denied. Your request to fetch this topic was blocked. Please check and publish your Firestore security rules from your Firebase Console.'
+        : `An error occurred while fetching the topic: ${error.message}`;
     return { success: false, error: userMessage };
   }
 }
+
 
 export async function generateQuizQuestionAction(
   input: GenerateQuizQuestionInput
@@ -130,7 +138,7 @@ export async function submitQuizAnswerAction(
 
   try {
     const topicDocRef = doc(db, 'users', uid, 'topics', topicId);
-    console.log(`Query path: users/${uid}/topics/${topicId}`); // DEBUG
+    console.log(`Query path for quiz submission: users/${uid}/topics/${topicId}`); // DEBUG
     const topicSnap = await getDoc(topicDocRef);
 
     if (!topicSnap.exists()) {

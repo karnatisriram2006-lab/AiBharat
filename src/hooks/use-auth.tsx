@@ -74,6 +74,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
     const firebaseUser = userCredential.user;
 
+    // DEBUG: Verify UID and path
+    console.log("Authenticated UID:", firebaseUser.uid);
+    console.log("Writing to path:", `users/${firebaseUser.uid}`);
+
     // Create a user document in Firestore
     await setDoc(doc(db, "users", firebaseUser.uid), {
         name: name,

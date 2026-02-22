@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import type { Topic } from '@/lib/types';
-import { ArrowRight, BrainCircuit } from 'lucide-react';
+import { BrainCircuit } from 'lucide-react';
 
 interface TopicCardProps {
   topic: Topic;
@@ -12,40 +11,26 @@ interface TopicCardProps {
 
 export function TopicCard({ topic }: TopicCardProps) {
   const memoryStrengthColor =
-    topic.memoryStrength < 50 ? 'bg-amber-500' : 
-    topic.memoryStrength < 75 ? 'bg-sky-500' : 
-    'bg-green-500';
+    topic.memoryStrength < 50 ? 'bg-secondary' : 'bg-primary';
 
   return (
-    <Card className="transition-all duration-300 hover:border-primary/80 hover:shadow-lg hover:shadow-primary/10">
-      <CardHeader>
-        <div className="flex justify-between items-start">
-            <div>
-                <CardTitle className="font-headline text-lg">{topic.title}</CardTitle>
-                <CardDescription>
-                Last revised: {topic.revisionHistory.length > 0 ? `${formatDistanceToNow(new Date(topic.revisionHistory.slice(-1)[0].date))} ago` : 'Never'}
-                </CardDescription>
-            </div>
-            <Link href={`/quiz/${topic.id}`}>
-                <Button variant="ghost" size="icon">
-                    <BrainCircuit className="h-5 w-5 text-primary drop-shadow-[0_0_2px_hsl(var(--primary))]" />
-                    <span className="sr-only">Revise topic</span>
-                </Button>
-            </Link>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-2">
-            <div className="flex justify-between text-sm font-medium text-muted-foreground">
-                <span>Memory Strength</span>
-                <span>{topic.memoryStrength}%</span>
-            </div>
-            <Progress value={topic.memoryStrength} indicatorClassName={memoryStrengthColor} />
-            <div className="text-xs text-muted-foreground pt-1">
-                Next revision due: {formatDistanceToNow(new Date(topic.nextRevisionDate), { addSuffix: true })}
+    <div className="group relative flex items-center justify-between p-4 rounded-md transition-colors hover:bg-white/5">
+        <div className="flex-1">
+            <h3 className="font-headline font-semibold text-lg text-foreground/90">{topic.title}</h3>
+            <p className="text-sm text-muted-foreground">
+                Next revision: {formatDistanceToNow(new Date(topic.nextRevisionDate), { addSuffix: true })}
+            </p>
+            <div className="mt-3 flex items-center gap-4">
+                <Progress value={topic.memoryStrength} className="h-2" indicatorClassName={memoryStrengthColor} />
+                <span className="text-sm font-semibold text-muted-foreground">{topic.memoryStrength}%</span>
             </div>
         </div>
-      </CardContent>
-    </Card>
+        <Link href={`/quiz/${topic.id}`} className="ml-4">
+            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground group-hover:text-primary group-hover:bg-primary/10">
+                <BrainCircuit className="h-5 w-5" />
+                <span className="sr-only">Revise topic</span>
+            </Button>
+        </Link>
+    </div>
   );
 }

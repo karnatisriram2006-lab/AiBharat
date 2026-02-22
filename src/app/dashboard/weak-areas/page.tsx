@@ -9,14 +9,14 @@ export default async function WeakAreasPage() {
     .sort((a, b) => a.memoryStrength - b.memoryStrength);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in-up">
       <header>
-        <h1 className="flex items-center gap-3 text-4xl font-headline font-bold tracking-tight text-foreground sm:text-5xl">
-          <AlertTriangle className="h-10 w-10 text-amber-400" />
+        <h1 className="flex items-center gap-3 text-4xl font-headline font-semibold tracking-display text-secondary">
+          <AlertTriangle className="h-8 w-8" />
           Weak Areas
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Focus your energy here. These are the topics with the lowest memory strength, sorted with the weakest first.
+        <p className="mt-2 text-lg text-muted-foreground">
+          Focus your energy here. These topics have the lowest memory strength.
         </p>
       </header>
 

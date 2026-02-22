@@ -1,20 +1,18 @@
 import { getTopics } from '@/lib/actions';
 import { TopicList } from '@/components/dashboard/topic-list';
-import { BrainCircuit } from 'lucide-react';
 
 export default async function AllTopicsPage() {
   const topics = await getTopics();
   const allTopicsSorted = [...topics].sort((a, b) => a.title.localeCompare(b.title));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in-up">
       <header>
-        <h1 className="flex items-center gap-3 text-4xl font-headline font-bold tracking-tight text-foreground sm:text-5xl">
-          <BrainCircuit className="h-10 w-10 text-primary" />
+        <h1 className="text-4xl font-headline font-semibold tracking-display text-foreground/90">
           All Topics
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Here is a complete list of all your study topics, sorted alphabetically.
+        <p className="mt-2 text-lg text-muted-foreground">
+          A complete list of all your study topics.
         </p>
       </header>
 

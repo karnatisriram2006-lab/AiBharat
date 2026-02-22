@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import { getTopics } from '@/lib/actions';
 import { AddTopicForm } from '@/components/dashboard/add-topic-form';
 import { CognitiveRiskZone } from '@/components/dashboard/cognitive-risk-zone';
-import { DashboardHeader } from '@/components/dashboard/header';
 import { TopicList } from '@/components/dashboard/topic-list';
 import DashboardLoading from './loading';
 
@@ -21,31 +20,33 @@ async function DashboardContent() {
   const topicsDueForRevision = topics.filter((t) => new Date(t.nextRevisionDate) <= new Date());
 
   return (
-    <div className="space-y-12">
-      <DashboardHeader />
+    <div className="space-y-12 animate-fade-in-up">
+      <header>
+        <h1 className="text-4xl font-headline font-semibold tracking-display text-foreground/90">
+          Cognitive Workspace
+        </h1>
+      </header>
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 lg:gap-8">
-        <aside className="lg:col-span-1">
-          <div className="space-y-8 sticky top-8">
-            <AddTopicForm />
-            <CognitiveRiskZone topics={weakTopics} />
-          </div>
-        </aside>
-
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 lg:gap-14">
+        <div className="lg:col-span-2 space-y-12">
             <TopicList 
               title="Ready for Revision"
               topics={topicsDueForRevision}
               emptyMessage="No topics are due for revision. Great job!"
             />
-            <div className="mt-12">
-              <TopicList 
-                title="All Topics"
-                topics={otherTopics}
-                emptyMessage="You haven't added any topics yet. Start by adding one!"
-              />
-            </div>
+            <TopicList 
+              title="All Topics"
+              topics={otherTopics}
+              emptyMessage="You haven't added any topics yet. Start by adding one!"
+            />
         </div>
+        
+        <aside className="lg:col-span-1">
+          <div className="space-y-14 sticky top-14">
+            <AddTopicForm />
+            <CognitiveRiskZone topics={weakTopics} />
+          </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import type { Topic } from '@/lib/types';
 import { AlertTriangle } from 'lucide-react';
-import { TopicCard } from './topic-card';
+import Link from 'next/link';
 
 interface CognitiveRiskZoneProps {
   topics: Topic[];
@@ -12,17 +12,24 @@ export function CognitiveRiskZone({ topics }: CognitiveRiskZoneProps) {
   }
 
   return (
-    <div className="p-6 rounded-lg bg-gradient-to-br from-amber-600/20 to-background border border-amber-600/30">
-      <h3 className="flex items-center gap-2 font-headline text-xl font-semibold text-amber-400">
-        <AlertTriangle className="h-6 w-6" />
+    <div className="p-6 rounded-lg bg-secondary/5 backdrop-blur-lg border border-secondary/20">
+      <h3 className="flex items-center gap-3 font-headline text-xl font-semibold text-secondary">
+        <AlertTriangle className="h-5 w-5" />
         Cognitive Risk Zone
       </h3>
-      <p className="mt-2 text-sm text-amber-400/80">
-        These topics have low memory strength. Focus your revision here to build a stronger foundation.
+      <p className="mt-2 text-sm text-secondary/80">
+        Focus revision here to build a stronger foundation.
       </p>
-      <div className="mt-6 space-y-4">
+      <div className="mt-4 space-y-2">
         {topics.map((topic) => (
-          <TopicCard key={topic.id} topic={topic} />
+          <Link 
+            key={topic.id} 
+            href={`/quiz/${topic.id}`}
+            className="group flex justify-between items-center rounded p-2 transition-colors hover:bg-secondary/10"
+          >
+            <span className="text-foreground/80 group-hover:text-foreground">{topic.title}</span>
+            <span className="font-semibold text-secondary">{topic.memoryStrength}%</span>
+          </Link>
         ))}
       </div>
     </div>

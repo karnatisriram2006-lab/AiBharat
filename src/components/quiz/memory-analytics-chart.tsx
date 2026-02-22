@@ -5,14 +5,11 @@ import {
   Line,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from 'recharts';
 import type { Topic, Revision } from '@/lib/types';
 import { addDays, differenceInDays, format } from 'date-fns';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -90,57 +87,68 @@ export function MemoryAnalyticsChart({ initialTopic, finalState }: MemoryAnalyti
   const chartData = generateChartData(initialTopic, finalState.revisionHistory);
 
   return (
-    <Card className="w-full max-w-4xl animate-in fade-in-50 duration-500">
-        <CardHeader>
-            <CardTitle className="font-headline text-2xl text-primary">Revision Complete: {initialTopic.title}</CardTitle>
-            <CardDescription>Your memory strength has been updated from {initialTopic.memoryStrength}% to {finalState.memoryStrength}%. Here's your learning curve.</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <div className="h-80 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                data={chartData}
-                margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                >
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" />
-                <YAxis domain={[0, 100]} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip
-                    contentStyle={{
-                    backgroundColor: 'hsl(var(--background))',
+    <div className="w-full max-w-4xl animate-fade-in-up p-6 rounded-lg bg-surface backdrop-blur-lg border border-glass-border">
+        <header className="mb-8">
+            <h2 className="font-headline text-2xl text-primary">Revision Complete: {initialTopic.title}</h2>
+            <p className="text-muted-foreground">Your memory strength has been updated from {initialTopic.memoryStrength}% to {finalState.memoryStrength}%. Here's your learning curve.</p>
+        </header>
+        <div className="h-80 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+            data={chartData}
+            margin={{ top: 5, right: 10, left: -10, bottom: 5 }}
+            >
+            <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+            <YAxis domain={[0, 100]} stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+            <Tooltip
+                contentStyle={{
+                    backgroundColor: 'hsl(var(--card))',
                     borderColor: 'hsl(var(--border))',
-                    }}
-                />
-                <Legend />
-                <Line
-                    type="monotone"
-                    dataKey="natural"
-                    name="Natural Forgetting Curve"
-                    stroke="hsl(var(--muted-foreground))"
-                    strokeDasharray="5 5"
-                    dot={false}
-                />
-                <Line
-                    type="monotone"
-                    dataKey="reinforced"
-                    name="Reinforced Memory"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2}
-                    dot={{ fill: 'hsl(var(--primary))', r: 4 }}
-                    activeDot={{ r: 6 }}
-                />
-                </LineChart>
-            </ResponsiveContainer>
-            </div>
-        </CardContent>
-        <CardFooter>
+                    borderRadius: 'var(--radius)',
+                }}
+                labelStyle={{
+                    color: 'hsl(var(--foreground))'
+                }}
+            />
+            <defs>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="4" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <Line
+                type="monotone"
+                dataKey="natural"
+                name="Natural Forgetting Curve"
+                stroke="hsl(var(--muted-foreground))"
+                strokeWidth={2}
+                strokeDasharray="5 5"
+                dot={false}
+            />
+            <Line
+                type="monotone"
+                dataKey="reinforced"
+                name="Reinforced Memory"
+                stroke="hsl(var(--primary))"
+                strokeWidth={2}
+                dot={{ r: 4, fill: 'hsl(var(--primary))', stroke: 'hsl(var(--background))', strokeWidth: 2 }}
+                activeDot={{ r: 6 }}
+                style={{ filter: 'url(#glow)' }}
+            />
+            </LineChart>
+        </ResponsiveContainer>
+        </div>
+        <footer className="mt-8">
             <Link href="/dashboard">
                 <Button>
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Dashboard
+                    Back to Workspace
                 </Button>
             </Link>
-        </CardFooter>
-    </Card>
+        </footer>
+    </div>
   );
 }

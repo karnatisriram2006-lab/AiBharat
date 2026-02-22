@@ -76,7 +76,7 @@ export function QuizFlow({ topic, initialQuestion }: QuizFlowProps) {
           revisionHistory: [...prevState.revisionHistory, newRevision],
           questionCount: prevState.questionCount + 1,
           userAnswer: '',
-          quizCompleted: prevState.questionCount + 1 >= 3,
+          quizCompleted: prevState.questionCount + 1 >= 5, // Increased to 5 questions
         }));
       } catch (error) {
         toast({
@@ -93,29 +93,29 @@ export function QuizFlow({ topic, initialQuestion }: QuizFlowProps) {
   }
 
   return (
-    <Card className="w-full max-w-3xl animate-in fade-in-50 duration-500">
+    <Card className="w-full max-w-3xl animate-fade-in-up">
       <CardHeader>
         <CardTitle className="font-headline text-2xl text-primary">{topic.title} Revision</CardTitle>
-        <CardDescription>Question {quizState.questionCount + 1} of 3</CardDescription>
+        <CardDescription>Question {quizState.questionCount + 1} of 5</CardDescription>
       </CardHeader>
       <form onSubmit={handleAnswerSubmit}>
         <CardContent className="space-y-6">
           {quizState.feedback && (
-            <div className="rounded-lg border p-4 bg-secondary/50">
-              <p className="font-semibold text-foreground">Feedback</p>
+            <div className="rounded-lg border border-glass-border p-4 bg-white/5">
+              <p className="font-semibold text-foreground/90">Feedback</p>
               <p className="text-muted-foreground">{quizState.feedback}</p>
             </div>
           )}
 
           {quizState.explanation && quizState.explanation.length > 10 && (
-             <div className="rounded-lg border p-4 bg-secondary/50">
-              <p className="font-semibold text-foreground">Explanation</p>
+             <div className="rounded-lg border border-glass-border p-4 bg-white/5">
+              <p className="font-semibold text-foreground/90">Explanation</p>
               <p className="text-muted-foreground">{quizState.explanation}</p>
             </div>
           )}
           
           <div className="space-y-2">
-            <label htmlFor="question" className="text-lg font-semibold text-foreground">
+            <label htmlFor="question" className="text-lg font-semibold text-foreground/90">
               {quizState.currentQuestion}
             </label>
             <Textarea

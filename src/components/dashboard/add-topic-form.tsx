@@ -14,7 +14,7 @@ function SubmitButton() {
   return (
     <Button type="submit" disabled={pending} className="w-full">
       {pending ? 'Adding...' : 'Add Topic'}
-      {!pending && <PlusCircle className="ml-2" />}
+      {!pending && <PlusCircle className="ml-2 h-4 w-4" />}
     </Button>
   );
 }
@@ -42,10 +42,10 @@ export function AddTopicForm() {
   }, [state, toast]);
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm">
+    <Card>
       <CardHeader>
-        <CardTitle className="font-headline">New Study Topic</CardTitle>
-        <CardDescription>What new knowledge will you conquer today?</CardDescription>
+        <CardTitle className="font-headline text-lg">New Study Topic</CardTitle>
+        <CardDescription>What new knowledge will you conquer?</CardDescription>
       </CardHeader>
       <form ref={formRef} action={dispatch}>
         <CardContent>

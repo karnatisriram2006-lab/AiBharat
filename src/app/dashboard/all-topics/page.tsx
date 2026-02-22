@@ -1,16 +1,39 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import { getTopics } from '@/lib/actions';
 import { calculateRetrievability } from '@/lib/memory';
 import { TopicList } from '@/components/dashboard/topic-list';
+import { useAuth } from '@/hooks/use-auth';
+import type { Topic } from '@/lib/types';
+import DashboardLoading from '../loading';
 
-export default async function AllTopicsPage() {
-  const topics = await getTopics();
-  const allTopicsSorted = [...topics].sort((a, b) => a.title.localeCompare(b.title));
+export default function AllTopicsPage() {
+  const { user } = useAuth();
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const topicsWithRetrievability = allTopicsSorted.map(topic => ({
+  useEffect(() => {
+    if (user) {
+      setIsLoading(true);
+      getTopics(user.uid).then(userTopics => {
+        const allTopicsSorted = [...userTopics].sort((a, b) => a.title.localeCompare(b.title));
+        setTopics(allTopicsSorted);
+        setIsLoading(false);
+      });
+    } else {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  if (isLoading) {
+    return <DashboardLoading />;
+  }
+
+  const topicsWithRetrievability = topics.map(topic => ({
     ...topic,
     retrievabilityScore: calculateRetrievability(topic)
   }));
-
 
   return (
     <div className="space-y-8 animate-fade-in-up">

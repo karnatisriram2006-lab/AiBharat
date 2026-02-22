@@ -1,12 +1,35 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { notFound, useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { getTopicById } from '@/lib/actions';
 import { calculateRetrievability } from '@/lib/memory';
 import { QuizContainer } from '@/components/quiz/quiz-container';
+import { useAuth } from '@/hooks/use-auth';
+import type { Topic } from '@/lib/types';
+import QuizLoading from './loading';
 
-export default async function QuizPage({ params }: { params: { id: string } }) {
-  const topic = await getTopicById(params.id);
+export default function QuizPage() {
+  const params = useParams();
+  const { user } = useAuth();
+  const [topic, setTopic] = useState<Topic | null | undefined>(undefined);
 
-  if (!topic) {
+  useEffect(() => {
+    if (user && params.id) {
+      setTopic(undefined); // Set to loading state
+      getTopicById(user.uid, params.id as string).then(setTopic);
+    }
+  }, [user, params.id]);
+
+  if (topic === undefined) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm">
+        <QuizLoading />
+      </div>
+    );
+  }
+
+  if (topic === null) {
     notFound();
   }
   

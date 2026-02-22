@@ -1,11 +1,36 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import { getTopics } from '@/lib/actions';
 import { calculateRetrievability } from '@/lib/memory';
 import { TopicList } from '@/components/dashboard/topic-list';
 import { AlertTriangle } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import type { Topic } from '@/lib/types';
+import DashboardLoading from '../loading';
 
-export default async function WeakAreasPage() {
-  const topics = await getTopics();
-  
+
+export default function WeakAreasPage() {
+  const { user } = useAuth();
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      setIsLoading(true);
+      getTopics(user.uid).then(userTopics => {
+        setTopics(userTopics);
+        setIsLoading(false);
+      });
+    } else {
+        setIsLoading(false);
+    }
+  }, [user]);
+
+  if (isLoading) {
+    return <DashboardLoading />;
+  }
+
   const topicsWithRetrievability = topics.map(topic => ({
     ...topic,
     retrievabilityScore: calculateRetrievability(topic),

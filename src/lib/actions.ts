@@ -3,67 +3,70 @@
 
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
-import { notFound } from 'next/navigation';
 import {
   generateQuizQuestion,
   type GenerateQuizQuestionInput,
   type QuizQuestion,
 } from '@/ai/flows/generate-quiz-question';
-import { mockTopics } from './data';
 import type { Topic, Revision } from './types';
 import { addDays } from 'date-fns';
 import { calculateRetrievability } from '@/lib/memory';
-import { getAuth } from 'firebase/auth';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, doc, getDoc, addDoc, updateDoc } from 'firebase/firestore';
 
-const addTopicSchema = z.object({
-  title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
-});
-
-export async function addTopic(prevState: any, formData: FormData) {
-  // TODO: Add user scoping
-  const validatedFields = addTopicSchema.safeParse({
-    title: formData.get('title'),
-  });
+export async function addTopic(uid: string, title: string): Promise<{ success: boolean; message: string; }> {
+  if (!uid || !db) {
+    return { success: false, message: 'User not authenticated or database not available.' };
+  }
+  const validatedFields = z.object({
+    title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
+  }).safeParse({ title });
 
   if (!validatedFields.success) {
-    return {
-      errors: validatedFields.error.flatten().fieldErrors,
-    };
+    return { success: false, message: validatedFields.error.flatten().fieldErrors.title?.[0] ?? 'Invalid title.' };
   }
   
-  const now = new Date().toISOString();
-  const newTopic: Topic = {
-    id: (mockTopics.length + 1).toString(),
+  const now = new Date();
+  const newTopicData = {
     title: validatedFields.data.title,
-    createdAt: now,
-    stabilityScore: 5, // Initial stability is low
-    difficultyScore: 1, // Initial difficulty is neutral
-    lastReviewedAt: now,
-    nextReviewAt: addDays(new Date(), 1).toISOString(),
+    createdAt: now.toISOString(),
+    stabilityScore: 5,
+    difficultyScore: 1,
+    lastReviewedAt: now.toISOString(),
+    nextReviewAt: addDays(now, 1).toISOString(),
     revisionHistory: [],
+    userId: uid,
   };
-  mockTopics.push(newTopic);
 
-
-  revalidatePath('/dashboard');
-  revalidatePath('/dashboard/all-topics');
-  return {
-    message: `Topic "${validatedFields.data.title}" added successfully.`,
-    errors: {},
+  try {
+    const userTopicsCollection = collection(db, 'users', uid, 'topics');
+    await addDoc(userTopicsCollection, newTopicData);
+    
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/all-topics');
+    return { success: true, message: `Topic "${validatedFields.data.title}" added.` };
+  } catch (error) {
+    console.error("Error adding topic: ", error);
+    return { success: false, message: 'Failed to add topic.' };
   }
 }
 
-export async function getTopics(): Promise<Topic[]> {
-  // Simulate fetching from Firestore
-  // TODO: Fetch based on current user
-  return Promise.resolve(mockTopics);
+export async function getTopics(uid: string): Promise<Topic[]> {
+  if (!uid || !db) return [];
+  const topicsCollection = collection(db, 'users', uid, 'topics');
+  const topicSnapshot = await getDocs(topicsCollection);
+  const topicsList = topicSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
+  return topicsList;
 }
 
-export async function getTopicById(id: string): Promise<Topic | undefined> {
-  // Simulate fetching from Firestore
-  // TODO: Fetch based on current user
-  const topic = mockTopics.find((t) => t.id === id);
-  return Promise.resolve(topic);
+export async function getTopicById(uid: string, id: string): Promise<Topic | undefined> {
+  if (!uid || !db) return undefined;
+  const topicDocRef = doc(db, 'users', uid, 'topics', id);
+  const topicSnap = await getDoc(topicDocRef);
+  if (topicSnap.exists()) {
+    return { id: topicSnap.id, ...topicSnap.data() } as Topic;
+  }
+  return undefined;
 }
 
 export async function generateQuizQuestionAction(
@@ -87,17 +90,23 @@ export type QuizResult = {
 };
 
 export async function submitQuizAnswerAction(
+  uid: string,
   topicId: string,
   wasCorrect: boolean,
   questionType: 'conceptual' | 'application' | 'scenario'
 ): Promise<QuizResult> {
-  // TODO: Fetch based on current user
-  const topicIndex = mockTopics.findIndex((t) => t.id === topicId);
-  if (topicIndex === -1) {
-    notFound();
+  if (!uid || !db) {
+    throw new Error("User not authenticated or database not available.");
   }
 
-  const topicBefore = { ...mockTopics[topicIndex] };
+  const topicDocRef = doc(db, 'users', uid, 'topics', topicId);
+  const topicSnap = await getDoc(topicDocRef);
+
+  if (!topicSnap.exists()) {
+    throw new Error("Topic not found.");
+  }
+
+  const topicBefore = { id: topicSnap.id, ...topicSnap.data() } as Topic;
   const now = new Date();
 
   // 1. Calculate current retrievability
@@ -108,7 +117,6 @@ export async function submitQuizAnswerAction(
   const afterStability = topicBefore.stabilityScore * stabilityMultiplier;
 
   // 3. Update Difficulty
-  // More complex logic could go here based on revision history
   const difficultyChange = wasCorrect ? -0.05 : 0.1;
   const afterDifficulty = Math.max(0.5, Math.min(2.5, topicBefore.difficultyScore + difficultyChange));
 
@@ -125,18 +133,20 @@ export async function submitQuizAnswerAction(
     afterStability: afterStability,
   };
 
-  const topicAfter: Topic = {
-    ...topicBefore,
+  const updatedTopicData = {
     stabilityScore: afterStability,
     difficultyScore: afterDifficulty,
     lastReviewedAt: now.toISOString(),
     nextReviewAt: nextReviewAt.toISOString(),
     revisionHistory: [...topicBefore.revisionHistory, newRevision],
   };
+  
+  await updateDoc(topicDocRef, updatedTopicData);
 
-  // Update mock data
-  // TODO: Update user-specific data in Firestore
-  mockTopics[topicIndex] = topicAfter;
+  const topicAfter: Topic = {
+    ...topicBefore,
+    ...updatedTopicData,
+  };
 
   const retrievabilityAfter = calculateRetrievability(topicAfter);
 

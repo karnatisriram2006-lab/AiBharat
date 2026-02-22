@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can create their own user document upon signup,
+    // and can only read, update, or delete their own document afterwards.
+    match /users/{userId} {
+      allow read, update, delete: if request.auth.uid == userId;
+      allow create: if request.auth.uid == userId;
+
+      // Users can perform any action on topics within their own user document.
+      match /topics/{topicId} {
+        allow read, write: if request.auth.uid == userId;
+      }
+    }
+  }
+}

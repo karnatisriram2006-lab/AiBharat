@@ -1,4 +1,6 @@
-import { Suspense } from 'react';
+'use client';
+
+import { useEffect, useState } from 'react';
 import { getTopics } from '@/lib/actions';
 import { calculateRetrievability } from '@/lib/memory';
 import { AddTopicForm } from '@/components/dashboard/add-topic-form';
@@ -7,17 +9,34 @@ import { TopicList } from '@/components/dashboard/topic-list';
 import DashboardLoading from './loading';
 import { CognitiveStabilityIndex } from '@/components/dashboard/cognitive-stability-index';
 import { CognitiveHeatmap } from '@/components/dashboard/cognitive-heatmap';
+import { useAuth } from '@/hooks/use-auth';
+import type { Topic } from '@/lib/types';
 
 export default function DashboardPage() {
-  return (
-    <Suspense fallback={<DashboardLoading />}>
-      <DashboardContent />
-    </Suspense>
-  );
-}
+  const { user } = useAuth();
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-async function DashboardContent() {
-  const topics = await getTopics();
+  const fetchTopics = async () => {
+    if (user) {
+      setIsLoading(true);
+      const userTopics = await getTopics(user.uid);
+      setTopics(userTopics);
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      fetchTopics();
+    } else {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  if (isLoading) {
+    return <DashboardLoading />;
+  }
   
   const topicsWithRetrievability = topics.map(topic => ({
     ...topic,
@@ -40,11 +59,14 @@ async function DashboardContent() {
         <h1 className="text-4xl font-headline font-semibold tracking-display text-foreground/90">
           Cognitive Workspace
         </h1>
+        <p className="mt-2 text-lg text-muted-foreground">
+            Welcome back, {user?.name || 'learner'}. Ready to strengthen your mind?
+        </p>
       </header>
       
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 lg:gap-14">
         <div className="lg:col-span-2 space-y-12">
-           <AddTopicForm />
+           <AddTopicForm onTopicAdded={fetchTopics} />
            <TopicList 
               title="Ready for Revision"
               topics={topicsDueForRevision}

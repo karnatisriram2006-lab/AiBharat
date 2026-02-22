@@ -1,45 +1,51 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
-import { useActionState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { addTopic } from '@/lib/actions';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? 'Adding...' : 'Add Topic'}
-      {!pending && <PlusCircle className="ml-2 h-4 w-4" />}
-    </Button>
-  );
-}
-
-export function AddTopicForm() {
-  const initialState = { message: null, errors: {} };
-  const [state, dispatch] = useActionState(addTopic, initialState);
+export function AddTopicForm({ onTopicAdded }: { onTopicAdded: () => void }) {
+  const { user } = useAuth();
+  const [title, setTitle] = useState('');
+  const [pending, setPending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (state.message) {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: 'Error',
+        description: 'You must be logged in to add a topic.',
+      });
+      return;
+    }
+    setPending(true);
+    const result = await addTopic(user.uid, title);
+    setPending(false);
+
+    if (result.success) {
       toast({
         title: 'Success',
-        description: state.message,
+        description: result.message,
       });
       formRef.current?.reset();
-    } else if (state.errors?.title) {
-        toast({
-            variant: "destructive",
-            title: 'Error',
-            description: state.errors.title[0],
-        });
+      setTitle('');
+      onTopicAdded();
+    } else {
+      toast({
+        variant: "destructive",
+        title: 'Error',
+        description: result.message,
+      });
     }
-  }, [state, toast]);
+  };
 
   return (
     <Card>
@@ -47,16 +53,22 @@ export function AddTopicForm() {
         <CardTitle className="font-headline text-lg">New Study Topic</CardTitle>
         <CardDescription>What new knowledge will you conquer?</CardDescription>
       </CardHeader>
-      <form ref={formRef} action={dispatch}>
+      <form ref={formRef} onSubmit={handleSubmit}>
         <CardContent>
           <Input 
             name="title"
             placeholder="e.g., Photosynthesis, React Hooks"
             aria-label="New study topic title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            disabled={pending}
           />
         </CardContent>
         <CardFooter>
-          <SubmitButton />
+          <Button type="submit" disabled={pending || !title.trim()} className="w-full">
+            {pending ? <Loader2 className="animate-spin" /> : <PlusCircle />}
+            {pending ? 'Adding...' : 'Add Topic'}
+          </Button>
         </CardFooter>
       </form>
     </Card>

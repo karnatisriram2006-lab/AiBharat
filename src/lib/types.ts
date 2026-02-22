@@ -8,6 +8,7 @@ export type Revision = {
 
 export type Topic = {
   id:string;
+  userId: string;
   title: string;
   createdAt: string; // ISO string
   

@@ -8,6 +8,7 @@ import { QuizDisplay } from './quiz-display';
 import { MemoryAnalyticsChart } from './memory-analytics-chart';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
 interface QuizContainerProps {
   topic: Topic;
@@ -17,6 +18,7 @@ interface QuizContainerProps {
 export function QuizContainer({ topic, retrievabilityScore }: QuizContainerProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const [quizData, setQuizData] = useState<QuizQuestion | null>(null);
   const [quizResult, setQuizResult] = useState<QuizResult | null>(null);
@@ -54,12 +56,12 @@ export function QuizContainer({ topic, retrievabilityScore }: QuizContainerProps
   }, [topic.title, toast, retrievabilityScore]);
 
   const handleAnswerSubmit = (selectedIndex: number) => {
-    if (quizData === null) return;
+    if (quizData === null || !user) return;
     
     startTransition(async () => {
       try {
         const wasCorrect = selectedIndex === quizData.correctIndex;
-        const result = await submitQuizAnswerAction(topic.id, wasCorrect, questionType);
+        const result = await submitQuizAnswerAction(user.uid, topic.id, wasCorrect, questionType);
         setQuizResult(result);
       } catch (error) {
         toast({

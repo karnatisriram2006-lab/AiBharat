@@ -38,9 +38,10 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ type, onSwitch }: AuthFormProps) {
-  const { signUp, signIn, sendPasswordReset, loading } = useAuth();
+  const { signUp, signIn, sendPasswordReset, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentSchema = type === 'login' ? loginSchema : type === 'signup' ? signupSchema : forgotPasswordSchema;
   type FormData = z.infer<typeof currentSchema>;
@@ -51,6 +52,7 @@ export function AuthForm({ type, onSwitch }: AuthFormProps) {
 
   const onSubmit = async (data: any) => {
     setFormError(null);
+    setIsSubmitting(true);
     try {
       if (type === 'signup') {
         await signUp(data.email, data.password, data.name);
@@ -65,7 +67,12 @@ export function AuthForm({ type, onSwitch }: AuthFormProps) {
         onSwitch('login');
       }
     } catch (error: any) {
-        setFormError(error.message);
+        const errorMessage = error.code === 'auth/invalid-credential' 
+            ? 'Invalid email or password. Please try again.'
+            : error.message;
+        setFormError(errorMessage);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -96,50 +103,50 @@ export function AuthForm({ type, onSwitch }: AuthFormProps) {
         <CardContent className="space-y-4">
           {type === 'signup' && (
             <div>
-                <Input {...register('name')} placeholder="Name" />
+                <Input {...register('name')} placeholder="Name" disabled={isSubmitting || authLoading}/>
                 {errors.name && <p className="mt-1 text-xs text-secondary">{errors.name.message as string}</p>}
             </div>
           )}
           <div>
-            <Input {...register('email')} placeholder="Email" type="email" />
+            <Input {...register('email')} placeholder="Email" type="email" disabled={isSubmitting || authLoading}/>
             {errors.email && <p className="mt-1 text-xs text-secondary">{errors.email.message as string}</p>}
           </div>
           {type !== 'forgot' && (
             <div>
-              <Input {...register('password')} placeholder="Password" type="password" />
+              <Input {...register('password')} placeholder="Password" type="password" disabled={isSubmitting || authLoading}/>
               {errors.password && <p className="mt-1 text-xs text-secondary">{errors.password.message as string}</p>}
             </div>
           )}
           {type === 'signup' && (
             <div>
-              <Input {...register('confirmPassword')} placeholder="Confirm Password" type="password" />
+              <Input {...register('confirmPassword')} placeholder="Confirm Password" type="password" disabled={isSubmitting || authLoading}/>
               {errors.confirmPassword && <p className="mt-1 text-xs text-secondary">{errors.confirmPassword.message as string}</p>}
             </div>
           )}
           {formError && <p className="mt-1 text-xs text-secondary">{formError}</p>}
         </CardContent>
         <CardFooter className="flex flex-col items-stretch gap-4">
-            <Button type="submit" disabled={loading}>
-                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <Button type="submit" disabled={isSubmitting || authLoading}>
+                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 {type === 'login' ? 'Login' : type === 'signup' ? 'Create Account' : 'Send Reset Link'}
             </Button>
              {type === 'login' && (
                 <div className="flex justify-between text-xs">
-                    <button type="button" onClick={() => onSwitch('signup')} className="text-muted-foreground hover:text-primary">
+                    <button type="button" onClick={() => onSwitch('signup')} className="text-muted-foreground hover:text-primary" disabled={isSubmitting}>
                         No account? Sign up
                     </button>
-                    <button type="button" onClick={() => onSwitch('forgot')} className="text-muted-foreground hover:text-primary">
+                    <button type="button" onClick={() => onSwitch('forgot')} className="text-muted-foreground hover:text-primary" disabled={isSubmitting}>
                         Forgot password?
                     </button>
                 </div>
             )}
             {type === 'signup' && (
-                 <button type="button" onClick={() => onSwitch('login')} className="text-center text-xs text-muted-foreground hover:text-primary">
+                 <button type="button" onClick={() => onSwitch('login')} className="text-center text-xs text-muted-foreground hover:text-primary" disabled={isSubmitting}>
                     Already have an account? Log in
                 </button>
             )}
              {type === 'forgot' && (
-                 <button type="button" onClick={() => onSwitch('login')} className="text-center text-xs text-muted-foreground hover:text-primary">
+                 <button type="button" onClick={() => onSwitch('login')} className="text-center text-xs text-muted-foreground hover:text-primary" disabled={isSubmitting}>
                     Remembered your password? Log in
                 </button>
             )}

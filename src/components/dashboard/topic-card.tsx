@@ -6,23 +6,26 @@ import type { Topic } from '@/lib/types';
 import { BrainCircuit } from 'lucide-react';
 
 interface TopicCardProps {
-  topic: Topic;
+  topic: Topic & { retrievabilityScore: number };
 }
 
 export function TopicCard({ topic }: TopicCardProps) {
+  const retrievabilityPercent = Math.round(topic.retrievabilityScore * 100);
   const memoryStrengthColor =
-    topic.memoryStrength < 50 ? 'bg-secondary' : 'bg-primary';
+    retrievabilityPercent < 50 ? 'bg-secondary' : 'bg-primary';
+  
+  const isDue = new Date(topic.nextReviewAt) <= new Date();
 
   return (
     <div className="group relative flex items-center justify-between p-4 rounded-md transition-colors hover:bg-white/5">
         <div className="flex-1">
             <h3 className="font-headline font-semibold text-lg text-foreground/90">{topic.title}</h3>
-            <p className="text-sm text-muted-foreground">
-                Next revision: {formatDistanceToNow(new Date(topic.nextRevisionDate), { addSuffix: true })}
+            <p className={`text-sm ${isDue ? 'text-secondary' : 'text-muted-foreground'}`}>
+                Next revision: {formatDistanceToNow(new Date(topic.nextReviewAt), { addSuffix: true })}
             </p>
             <div className="mt-3 flex items-center gap-4">
-                <Progress value={topic.memoryStrength} className="h-2" indicatorClassName={memoryStrengthColor} />
-                <span className="text-sm font-semibold text-muted-foreground">{topic.memoryStrength}%</span>
+                <Progress value={retrievabilityPercent} className="h-2" indicatorClassName={memoryStrengthColor} />
+                <span className="text-sm font-semibold text-muted-foreground">{retrievabilityPercent}%</span>
             </div>
         </div>
         <Link href={`/quiz/${topic.id}`} className="ml-4">

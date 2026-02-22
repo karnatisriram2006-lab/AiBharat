@@ -18,6 +18,7 @@ export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 // Input Schema
 const GenerateQuizQuestionInputSchema = z.object({
   topic: z.string().describe('The topic for which to generate a quiz question.'),
+  difficultyContext: z.enum(['low', 'medium', 'high']).describe('The conceptual difficulty for the question based on user memory.'),
 });
 export type GenerateQuizQuestionInput = z.infer<typeof GenerateQuizQuestionInputSchema>;
 
@@ -31,11 +32,18 @@ const generateQuizQuestionPrompt = ai.definePrompt({
   name: 'generateQuizQuestionPrompt',
   input: { schema: GenerateQuizQuestionInputSchema },
   output: { schema: QuizQuestionSchema },
-  prompt: `You are a scientific learning assistant. Your task is to generate a single, high-quality multiple-choice question to test a user's conceptual understanding of a given topic.
+  prompt: `You are a scientific learning assistant. Your task is to generate a single, high-quality multiple-choice question to test a user's conceptual understanding of a given topic, adapted to a specific difficulty level.
 
-The question should not be a simple factual recall but should require some level of understanding or application of a concept.
+The question should not be a simple factual recall but should require understanding or application of a concept, tailored to the user's current memory state.
 
 Topic: "{{{topic}}}"
+Difficulty Context: "{{{difficultyContext}}}"
+
+Based on the difficulty context, generate an appropriate question:
+- low: A conceptual recall question to check for foundational knowledge.
+- medium: An application-level question that requires using the concept in a simple scenario.
+- high: A complex, scenario-based, or edge-case question that tests a deep and nuanced understanding.
+
 
 Generate one question with four options. Ensure one option is clearly correct. The other three options should be plausible but incorrect distractors.
 

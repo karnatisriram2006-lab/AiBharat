@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 
 interface CognitiveRiskZoneProps {
-  topics: Topic[];
+  topics: (Topic & { retrievabilityScore: number })[];
 }
 
 export function CognitiveRiskZone({ topics }: CognitiveRiskZoneProps) {
@@ -18,7 +18,7 @@ export function CognitiveRiskZone({ topics }: CognitiveRiskZoneProps) {
         Cognitive Risk Zone
       </h3>
       <p className="mt-2 text-sm text-secondary/80">
-        Focus revision here to build a stronger foundation.
+        Low recall probability. Focus revision here to build a stronger foundation.
       </p>
       <div className="mt-4 space-y-2">
         {topics.map((topic) => (
@@ -28,7 +28,7 @@ export function CognitiveRiskZone({ topics }: CognitiveRiskZoneProps) {
             className="group flex justify-between items-center rounded p-2 transition-colors hover:bg-secondary/10"
           >
             <span className="text-foreground/80 group-hover:text-foreground">{topic.title}</span>
-            <span className="font-semibold text-secondary">{topic.memoryStrength}%</span>
+            <span className="font-semibold text-secondary">{Math.round(topic.retrievabilityScore * 100)}%</span>
           </Link>
         ))}
       </div>

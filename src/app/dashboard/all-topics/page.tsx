@@ -1,9 +1,16 @@
 import { getTopics } from '@/lib/actions';
+import { calculateRetrievability } from '@/lib/memory';
 import { TopicList } from '@/components/dashboard/topic-list';
 
 export default async function AllTopicsPage() {
   const topics = await getTopics();
   const allTopicsSorted = [...topics].sort((a, b) => a.title.localeCompare(b.title));
+
+  const topicsWithRetrievability = allTopicsSorted.map(topic => ({
+    ...topic,
+    retrievabilityScore: calculateRetrievability(topic)
+  }));
+
 
   return (
     <div className="space-y-8 animate-fade-in-up">
@@ -18,7 +25,7 @@ export default async function AllTopicsPage() {
 
       <TopicList 
         title="All Topics"
-        topics={allTopicsSorted}
+        topics={topicsWithRetrievability}
         emptyMessage="You haven't added any topics yet. Add one from the dashboard!"
       />
     </div>

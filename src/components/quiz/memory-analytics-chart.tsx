@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type { QuizResult } from '@/lib/actions';
-import { differenceInDays, parseISO } from 'date-fns';
+import { differenceInDays, parseISO, formatDistanceToNowStrict } from 'date-fns';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { ArrowLeft, BrainCircuit } from 'lucide-react';
@@ -17,27 +17,24 @@ import { RetentionRing } from './retention-ring';
 
 const generateChartData = (result: QuizResult) => {
   const { topicBefore, topicAfter, wasCorrect } = result;
-  
-  const beforeStrength = topicAfter.revisionHistory[topicAfter.revisionHistory.length-1].beforeStrength;
-  const afterStrength = topicAfter.memoryStrength;
-
   const data = [];
   const chartDays = 30;
+  
+  const beforeStability = topicBefore.stabilityScore;
+  const afterStability = topicAfter.stabilityScore;
 
   for (let i = 0; i <= chartDays; i++) {
-    const decayFactor = topicBefore.decayRate;
     const dayData: any = {
       name: `Day ${i}`,
       day: i,
     };
     
-    // Natural forgetting from before strength
-    const naturalStrength = beforeStrength * Math.exp(-(decayFactor * i));
+    // Natural forgetting from before state
+    const naturalStrength = Math.exp(-i / beforeStability);
     dayData.natural = Math.max(0, naturalStrength);
 
-    // Reinforced curve, applying a slower decay rate post-reinforcement
-    const reinforcedDecayFactor = wasCorrect ? decayFactor * 0.7 : decayFactor * 0.9;
-    const reinforcedStrength = afterStrength * Math.exp(-reinforcedDecayFactor * i);
+    // Reinforced curve, applying the new stability score
+    const reinforcedStrength = Math.exp(-i / afterStability);
     dayData.reinforced = Math.max(0, reinforcedStrength);
 
     data.push(dayData);
@@ -47,21 +44,21 @@ const generateChartData = (result: QuizResult) => {
 };
 
 export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
-  const { topicAfter, wasCorrect } = result;
+  const { topicAfter, wasCorrect, retrievabilityBefore, retrievabilityAfter } = result;
   const chartData = generateChartData(result);
   
-  const nextRevisionDays = differenceInDays(parseISO(topicAfter.nextRevisionDate), new Date());
+  const nextRevisionDistance = formatDistanceToNowStrict(parseISO(topicAfter.nextReviewAt));
   
-  const memoryShift = topicAfter.memoryStrength - topicAfter.revisionHistory[topicAfter.revisionHistory.length-1].beforeStrength;
+  const stabilityShift = topicAfter.stabilityScore - topicBefore.stabilityScore;
   
   let insightText = '';
   let insightSubText = '';
   if (wasCorrect) {
     insightText = "Reinforcement Successful";
-    insightSubText = "Retention window significantly extended.";
+    insightSubText = `Stability increased by ${stabilityShift.toFixed(1)} points.`;
   } else {
-    insightText = "Decay Stabilized";
-    insightSubText = "This concept needs more review.";
+    insightText = "Decay Counteracted";
+    insightSubText = "This concept needs more frequent review to build stability.";
   }
 
 
@@ -79,7 +76,7 @@ export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
                 margin={{ top: 5, right: 10, left: -20, bottom: 5 }}
                 >
                 <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis domain={[0, 100]} stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} unit="%"/>
+                <YAxis domain={[0, 1]} stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} unit="" tickFormatter={(val) => `${val * 100}%`} />
                 <Tooltip
                     contentStyle={{
                         backgroundColor: 'hsl(var(--card))',
@@ -89,6 +86,7 @@ export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
                     labelStyle={{
                         color: 'hsl(var(--foreground))'
                     }}
+                    formatter={(value: number) => `${(value * 100).toFixed(0)}%`}
                 />
                 <defs>
                   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -123,10 +121,10 @@ export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
             </div>
             <footer className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-8 items-center text-center">
                 <div className="space-y-2 flex flex-col items-center">
-                    <p className="text-muted-foreground text-sm">Memory Strength</p>
-                    <RetentionRing strength={topicAfter.memoryStrength} />
+                    <p className="text-muted-foreground text-sm">Recall Probability</p>
+                    <RetentionRing strength={retrievabilityAfter * 100} />
                      <p className="text-primary text-sm font-semibold">
-                        {memoryShift >= 0 ? `+${memoryShift}` : memoryShift} pts
+                        {retrievabilityAfter >= retrievabilityBefore ? `+${((retrievabilityAfter - retrievabilityBefore) * 100).toFixed(0)}` : `${((retrievabilityAfter - retrievabilityBefore) * 100).toFixed(0)}`} pts
                      </p>
                 </div>
 
@@ -139,7 +137,7 @@ export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
                      <p className="text-muted-foreground text-sm">Next Assessment</p>
                      <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 bg-primary/10 text-primary font-semibold">
                          <BrainCircuit className="h-4 w-4"/>
-                         <span>in {nextRevisionDays} days</span>
+                         <span>in {nextRevisionDistance}</span>
                      </div>
                 </div>
             </footer>

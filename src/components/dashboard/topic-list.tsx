@@ -3,7 +3,7 @@ import { TopicCard } from './topic-card';
 
 interface TopicListProps {
   title: string;
-  topics: Topic[];
+  topics: (Topic & { retrievabilityScore: number })[];
   emptyMessage: string;
 }
 

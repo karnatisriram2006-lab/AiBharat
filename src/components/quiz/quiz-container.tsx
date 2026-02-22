@@ -9,19 +9,37 @@ import { MemoryAnalyticsChart } from './memory-analytics-chart';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-export function QuizContainer({ topic }: { topic: Topic }) {
+interface QuizContainerProps {
+  topic: Topic;
+  retrievabilityScore: number;
+}
+
+export function QuizContainer({ topic, retrievabilityScore }: QuizContainerProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
   const [quizData, setQuizData] = useState<QuizQuestion | null>(null);
   const [quizResult, setQuizResult] = useState<QuizResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [questionType, setQuestionType] = useState<'conceptual' | 'application' | 'scenario'>('conceptual');
 
   useEffect(() => {
     setIsLoading(true);
     startTransition(async () => {
+      let difficultyContext: 'low' | 'medium' | 'high';
+      if (retrievabilityScore < 0.4) {
+        difficultyContext = 'low';
+        setQuestionType('conceptual');
+      } else if (retrievabilityScore < 0.7) {
+        difficultyContext = 'medium';
+        setQuestionType('application');
+      } else {
+        difficultyContext = 'high';
+        setQuestionType('scenario');
+      }
+
       try {
-        const question = await generateQuizQuestionAction({ topic: topic.title });
+        const question = await generateQuizQuestionAction({ topic: topic.title, difficultyContext });
         setQuizData(question);
       } catch (error) {
         toast({
@@ -33,7 +51,7 @@ export function QuizContainer({ topic }: { topic: Topic }) {
         setIsLoading(false);
       }
     });
-  }, [topic.title, toast]);
+  }, [topic.title, toast, retrievabilityScore]);
 
   const handleAnswerSubmit = (selectedIndex: number) => {
     if (quizData === null) return;
@@ -41,7 +59,7 @@ export function QuizContainer({ topic }: { topic: Topic }) {
     startTransition(async () => {
       try {
         const wasCorrect = selectedIndex === quizData.correctIndex;
-        const result = await submitQuizAnswerAction(topic.id, wasCorrect);
+        const result = await submitQuizAnswerAction(topic.id, wasCorrect, questionType);
         setQuizResult(result);
       } catch (error) {
         toast({

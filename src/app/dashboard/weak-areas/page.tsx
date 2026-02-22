@@ -1,12 +1,19 @@
 import { getTopics } from '@/lib/actions';
+import { calculateRetrievability } from '@/lib/memory';
 import { TopicList } from '@/components/dashboard/topic-list';
 import { AlertTriangle } from 'lucide-react';
 
 export default async function WeakAreasPage() {
   const topics = await getTopics();
-  const weakTopics = topics
-    .filter((t) => t.memoryStrength < 60)
-    .sort((a, b) => a.memoryStrength - b.memoryStrength);
+  
+  const topicsWithRetrievability = topics.map(topic => ({
+    ...topic,
+    retrievabilityScore: calculateRetrievability(topic),
+  }));
+
+  const weakTopics = topicsWithRetrievability
+    .filter((t) => t.retrievabilityScore < 0.6)
+    .sort((a, b) => a.retrievabilityScore - b.retrievabilityScore);
 
   return (
     <div className="space-y-8 animate-fade-in-up">
@@ -16,14 +23,14 @@ export default async function WeakAreasPage() {
           Weak Areas
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">
-          Focus your energy here. These topics have the lowest memory strength.
+          Focus your energy here. These topics have the lowest recall probability.
         </p>
       </header>
 
       <TopicList 
         title="Topics to Prioritize"
         topics={weakTopics}
-        emptyMessage="No topics with low memory strength. Keep it up!"
+        emptyMessage="No weak areas found. Keep up the great work!"
       />
     </div>
   );

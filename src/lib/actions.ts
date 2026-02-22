@@ -9,8 +9,9 @@ import {
   type QuizQuestion,
 } from '@/ai/flows/generate-quiz-question';
 import { mockTopics } from './data';
-import type { Topic } from './types';
-import { addDays, differenceInDays } from 'date-fns';
+import type { Topic, Revision } from './types';
+import { addDays } from 'date-fns';
+import { calculateRetrievability } from '@/lib/memory';
 
 const addTopicSchema = z.object({
   title: z.string().min(3, { message: 'Topic title must be at least 3 characters long.' }),
@@ -27,14 +28,15 @@ export async function addTopic(prevState: any, formData: FormData) {
     };
   }
   
-  // In a real application, you would add the topic to Firestore here.
+  const now = new Date().toISOString();
   const newTopic: Topic = {
     id: (mockTopics.length + 1).toString(),
     title: validatedFields.data.title,
-    createdAt: new Date().toISOString(),
-    memoryStrength: 25,
-    nextRevisionDate: addDays(new Date(), 1).toISOString(),
-    decayRate: 0.5, // Default decay rate
+    createdAt: now,
+    stabilityScore: 5, // Initial stability is low
+    difficultyScore: 1, // Initial difficulty is neutral
+    lastReviewedAt: now,
+    nextReviewAt: addDays(new Date(), 1).toISOString(),
     revisionHistory: [],
   };
   mockTopics.push(newTopic);
@@ -75,11 +77,14 @@ export type QuizResult = {
   topicBefore: Topic;
   topicAfter: Topic;
   wasCorrect: boolean;
+  retrievabilityBefore: number;
+  retrievabilityAfter: number;
 };
 
 export async function submitQuizAnswerAction(
   topicId: string,
-  wasCorrect: boolean
+  wasCorrect: boolean,
+  questionType: 'conceptual' | 'application' | 'scenario'
 ): Promise<QuizResult> {
   const topicIndex = mockTopics.findIndex((t) => t.id === topicId);
   if (topicIndex === -1) {
@@ -87,49 +92,51 @@ export async function submitQuizAnswerAction(
   }
 
   const topicBefore = { ...mockTopics[topicIndex] };
+  const now = new Date();
 
-  const lastRevision =
-    topicBefore.revisionHistory.length > 0
-      ? topicBefore.revisionHistory[topicBefore.revisionHistory.length - 1]
-      : null;
+  // 1. Calculate current retrievability
+  const retrievabilityBefore = calculateRetrievability(topicBefore);
 
-  const lastRevisionDate = lastRevision ? new Date(lastRevision.date) : new Date(topicBefore.createdAt);
-  const previousStrength = lastRevision ? lastRevision.afterStrength : 25; // Start at 25 if no history
+  // 2. Update Stability
+  const stabilityMultiplier = wasCorrect ? 1.25 : 0.8;
+  const afterStability = topicBefore.stabilityScore * stabilityMultiplier;
 
-  const daysSinceLastRevision = differenceInDays(new Date(), lastRevisionDate);
+  // 3. Update Difficulty
+  // More complex logic could go here based on revision history
+  const difficultyChange = wasCorrect ? -0.05 : 0.1;
+  const afterDifficulty = Math.max(0.5, Math.min(2.5, topicBefore.difficultyScore + difficultyChange));
 
-  // Apply forgetting formula
-  const naturalStrength = previousStrength * Math.exp(-topicBefore.decayRate * daysSinceLastRevision);
+  // 4. Calculate next review interval
+  const nextIntervalDays = Math.max(1, afterStability / afterDifficulty);
+  const nextReviewAt = addDays(now, nextIntervalDays);
 
-  const reinforcement = wasCorrect ? 25 : 8;
-  
-  const afterStrength = Math.min(100, Math.round(naturalStrength + reinforcement));
-  
-  // Calculate next interval
-  const nextRevisionDays = wasCorrect ? Math.max(5, Math.round(afterStrength / 10)) : Math.max(2, Math.round(afterStrength / 20));
-  const nextRevisionDate = addDays(new Date(), nextRevisionDays);
-
-  const newRevision = {
-    date: new Date().toISOString(),
-    beforeStrength: Math.round(naturalStrength),
-    afterStrength,
-    result: wasCorrect ? 'correct' : ('incorrect' as const),
+  // 5. Create new revision record
+  const newRevision: Revision = {
+    date: now.toISOString(),
+    questionType: questionType,
+    result: wasCorrect ? 'correct' : 'incorrect',
+    beforeStability: topicBefore.stabilityScore,
+    afterStability: afterStability,
   };
 
   const topicAfter: Topic = {
     ...topicBefore,
-    memoryStrength: afterStrength,
-    nextRevisionDate: nextRevisionDate.toISOString(),
+    stabilityScore: afterStability,
+    difficultyScore: afterDifficulty,
+    lastReviewedAt: now.toISOString(),
+    nextReviewAt: nextReviewAt.toISOString(),
     revisionHistory: [...topicBefore.revisionHistory, newRevision],
   };
 
   // Update mock data
   mockTopics[topicIndex] = topicAfter;
 
+  const retrievabilityAfter = calculateRetrievability(topicAfter);
+
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/all-topics');
   revalidatePath('/dashboard/weak-areas');
   revalidatePath('/');
 
-  return { topicBefore, topicAfter, wasCorrect };
+  return { topicBefore, topicAfter, wasCorrect, retrievabilityBefore, retrievabilityAfter };
 }

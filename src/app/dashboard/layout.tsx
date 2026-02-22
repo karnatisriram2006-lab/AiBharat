@@ -1,12 +1,20 @@
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { MemoryOrb } from '@/components/dashboard/memory-orb';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { getTopics } from '@/lib/actions';
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const topics = await getTopics();
+  const averageStrength =
+    topics.length > 0
+      ? topics.reduce((acc, topic) => acc + topic.memoryStrength, 0) /
+        topics.length
+      : 0;
+
   return (
     <SidebarProvider>
       <div className="relative min-h-screen bg-background font-body">
@@ -18,7 +26,7 @@ export default function DashboardLayout({
             </div>
           </main>
         </div>
-        <MemoryOrb />
+        <MemoryOrb averageStrength={averageStrength} />
       </div>
     </SidebarProvider>
   );

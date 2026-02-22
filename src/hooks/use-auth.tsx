@@ -3,7 +3,6 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { 
-  getAuth, 
   onAuthStateChanged, 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword,
@@ -12,7 +11,7 @@ import {
   type User as FirebaseUser 
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { app, db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 
 interface User {
   uid: string;
@@ -31,12 +30,18 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const firebaseNotConfiguredError = () => Promise.reject(new Error("Firebase is not configured. Please add your Firebase project configuration to the .env file."));
+
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const auth = getAuth(app);
 
   useEffect(() => {
+    if (!auth || !db) {
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
@@ -57,13 +62,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [auth]);
+  }, []);
 
   const signIn = (email: string, pass: string) => {
+    if (!auth) return firebaseNotConfiguredError();
     return signInWithEmailAndPassword(auth, email, pass);
   };
 
   const signUp = async (email: string, pass: string, name: string) => {
+    if (!auth || !db) return firebaseNotConfiguredError();
     const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
     const firebaseUser = userCredential.user;
 
@@ -80,10 +87,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = () => {
+    if (!auth) return firebaseNotConfiguredError() as Promise<void>;
     return firebaseSignOut(auth);
   };
   
   const sendPasswordReset = (email: string) => {
+    if (!auth) return firebaseNotConfiguredError();
     return sendPasswordResetEmail(auth, email);
   }
 

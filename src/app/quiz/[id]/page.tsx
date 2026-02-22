@@ -17,7 +17,12 @@ export default function QuizPage() {
   useEffect(() => {
     if (user && params.id) {
       setTopic(undefined); // Set to loading state
-      getTopicById(user.uid, params.id as string).then(setTopic);
+      getTopicById(user.uid, params.id as string)
+        .then(setTopic)
+        .catch(error => {
+            console.error("Failed to load topic for quiz:", error);
+            setTopic(null); // Set to not found state on error
+        });
     }
   }, [user, params.id]);
 

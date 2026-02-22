@@ -1,14 +1,22 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can only read and write their own document in the 'users' collection
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
 
-    // Users can read and write documents in the 'topics' subcollection of their own user document
-    match /users/{userId}/topics/{topicId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      match /topics/{topicId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Placeholder rules for future features as requested in the audit
+      match /notifications/{notificationId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      match /analytics/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
   }
 }

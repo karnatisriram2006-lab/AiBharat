@@ -20,9 +20,15 @@ export default function DashboardPage() {
   const fetchTopics = async () => {
     if (user) {
       setIsLoading(true);
-      const userTopics = await getTopics(user.uid);
-      setTopics(userTopics);
-      setIsLoading(false);
+      try {
+        const userTopics = await getTopics(user.uid);
+        setTopics(userTopics);
+      } catch (error) {
+        console.error("Failed to fetch dashboard topics:", error);
+        // You could show a toast notification here
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 

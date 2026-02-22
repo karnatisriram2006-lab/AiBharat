@@ -18,10 +18,15 @@ export default function WeakAreasPage() {
   useEffect(() => {
     if (user) {
       setIsLoading(true);
-      getTopics(user.uid).then(userTopics => {
-        setTopics(userTopics);
-        setIsLoading(false);
-      });
+      getTopics(user.uid)
+        .then(userTopics => {
+          setTopics(userTopics);
+          setIsLoading(false);
+        })
+        .catch(error => {
+          console.error("Failed to load topics for weak areas:", error);
+          setIsLoading(false);
+        });
     } else {
         setIsLoading(false);
     }

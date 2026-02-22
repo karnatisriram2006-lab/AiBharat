@@ -16,11 +16,17 @@ export default function AllTopicsPage() {
   useEffect(() => {
     if (user) {
       setIsLoading(true);
-      getTopics(user.uid).then(userTopics => {
-        const allTopicsSorted = [...userTopics].sort((a, b) => a.title.localeCompare(b.title));
-        setTopics(allTopicsSorted);
-        setIsLoading(false);
-      });
+      getTopics(user.uid)
+        .then(userTopics => {
+          const allTopicsSorted = [...userTopics].sort((a, b) => a.title.localeCompare(b.title));
+          setTopics(allTopicsSorted);
+          setIsLoading(false);
+        })
+        .catch(error => {
+          console.error("Failed to load topics:", error);
+          // You could show a toast or error message to the user here
+          setIsLoading(false);
+        });
     } else {
       setIsLoading(false);
     }

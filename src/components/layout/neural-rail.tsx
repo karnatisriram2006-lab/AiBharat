@@ -23,7 +23,7 @@ export function NeuralRail() {
 
   return (
     <TooltipProvider delayDuration={0}>
-      <aside className="fixed left-0 top-0 z-50 flex h-full w-14 flex-col items-center justify-between border-r border-glass-border bg-surface/50 py-4 backdrop-blur-xl">
+      <aside className="fixed left-0 top-0 z-50 flex h-full w-14 flex-col items-center justify-between border-r border-glass-border bg-primary/10 py-4 backdrop-blur-xl">
         <div className="flex flex-col items-center gap-4">
             <Link href="/" aria-label="Home">
                 <svg

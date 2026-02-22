@@ -1,9 +1,8 @@
 export type Revision = {
   date: string; // ISO string
-  memoryStrength: number;
-  question: string;
-  answer: string;
-  isCorrect: boolean;
+  beforeStrength: number;
+  afterStrength: number;
+  result: 'correct' | 'incorrect';
 };
 
 export type Topic = {

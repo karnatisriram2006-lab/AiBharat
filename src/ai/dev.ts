@@ -1,4 +1,4 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/ai-powered-adaptive-learning.ts';
+import '@/ai/flows/generate-quiz-question.ts';

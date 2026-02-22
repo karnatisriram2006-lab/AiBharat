@@ -8,15 +8,15 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import type { QuizResult } from '@/lib/actions';
-import { differenceInDays, parseISO, formatDistanceToNowStrict } from 'date-fns';
+import type { QuizResult } from '@/lib/firestore-client';
+import { parseISO, formatDistanceToNowStrict } from 'date-fns';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { ArrowLeft, BrainCircuit } from 'lucide-react';
 import { RetentionRing } from './retention-ring';
 
 const generateChartData = (result: QuizResult) => {
-  const { topicBefore, topicAfter, wasCorrect } = result;
+  const { topicBefore, topicAfter } = result;
   const data = [];
   const chartDays = 30;
   

@@ -2,7 +2,8 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import type { QuizQuestion } from '@/ai/flows/generate-quiz-question';
-import { generateQuizQuestionAction, submitQuizAnswerAction, type QuizResult } from '@/lib/actions';
+import { generateQuizQuestionAction } from '@/lib/actions';
+import { submitQuizAnswerClient, type QuizResult } from '@/lib/firestore-client';
 import type { Topic } from '@/lib/types';
 import { QuizDisplay } from './quiz-display';
 import { MemoryAnalyticsChart } from './memory-analytics-chart';
@@ -61,13 +62,13 @@ export function QuizContainer({ topic, retrievabilityScore }: QuizContainerProps
     startTransition(async () => {
       try {
         const wasCorrect = selectedIndex === quizData.correctIndex;
-        const result = await submitQuizAnswerAction(user.uid, topic.id, wasCorrect, questionType);
+        const result = await submitQuizAnswerClient(user.uid, topic.id, wasCorrect, questionType);
         setQuizResult(result);
-      } catch (error) {
+      } catch (error: any) {
         toast({
           variant: 'destructive',
           title: 'Submission Error',
-          description: 'Could not save your quiz result. Please try again.',
+          description: error.message || 'Could not save your quiz result. Please try again.',
         });
       }
     });

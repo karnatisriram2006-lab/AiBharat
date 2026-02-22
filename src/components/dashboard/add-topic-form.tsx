@@ -5,7 +5,7 @@ import { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { addTopic } from '@/lib/actions';
+import { addTopicClient } from '@/lib/firestore-client';
 import { PlusCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
@@ -29,7 +29,7 @@ export function AddTopicForm() {
     }
     setPending(true);
     
-    const result = await addTopic(user.uid, title);
+    const result = await addTopicClient(user.uid, title);
     setPending(false);
 
     if (result.success) {

@@ -3,7 +3,7 @@
 
 import { notFound, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { getTopicById } from '@/lib/actions';
+import { getTopicByIdClient } from '@/lib/firestore-client';
 import { calculateRetrievability } from '@/lib/memory';
 import { QuizContainer } from '@/components/quiz/quiz-container';
 import { useAuth } from '@/hooks/use-auth';
@@ -22,7 +22,7 @@ export default function QuizPage() {
     if (user && params.id) {
       setTopic(undefined); // Set to loading state
       setError(null);
-      getTopicById(user.uid, params.id as string)
+      getTopicByIdClient(user.uid, params.id as string)
         .then(result => {
           if (result.success && result.topic) {
             setTopic(result.topic);
@@ -48,20 +48,20 @@ export default function QuizPage() {
   }
 
   if (topic === null) {
-    if (error && (error.includes('permissions') || error.includes('authenticated'))) {
+    if (error) {
       return (
          <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
           <Alert variant="destructive" className="max-w-lg">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Permission Error</AlertTitle>
+            <AlertTitle>Error Loading Quiz</AlertTitle>
             <AlertDescription>
-              {error} <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Firebase Console</a>.
+              {error} If this is a permissions error, please check your Firestore rules in the <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Firebase Console</a>.
             </AlertDescription>
           </Alert>
         </div>
       );
     }
-    notFound(); // For "Topic not found" or other errors.
+    notFound();
   }
   
   const retrievabilityScore = calculateRetrievability(topic);

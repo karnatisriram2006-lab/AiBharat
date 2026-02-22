@@ -21,7 +21,7 @@
     --secondary-foreground: 228 6% 10%;
 
     --muted: 228 6% 15%;
-    --muted-foreground: 228 6% 60%;
+    --muted-foreground: 0 0% 60%;
     
     --accent: 125 20% 58%;
     --accent-foreground: 228 6% 10%;
@@ -44,4 +44,13 @@
   body {
     @apply bg-background text-foreground font-body antialiased;
   }
+}
+
+@layer utilities {
+    .bg-surface {
+        @apply bg-white/5;
+    }
+    .border-glass-border {
+        @apply border-white/10;
+    }
 }

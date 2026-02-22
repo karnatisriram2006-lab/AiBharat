@@ -7,8 +7,10 @@ export function MemoryOrb({ averageStrength }: { averageStrength: number }) {
 
   const strengthColor =
     roundedStrength < 50
-      ? 'hsl(var(--secondary))' // amber
-      : 'hsl(var(--primary))'; // sage
+      ? 'hsl(var(--secondary))'
+      : roundedStrength < 80
+      ? 'hsl(47, 60%, 65%)'
+      : 'hsl(var(--primary))';
 
   return (
     <div

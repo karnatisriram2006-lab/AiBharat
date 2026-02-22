@@ -2,7 +2,6 @@
 'use server';
 
 import { z } from 'zod';
-import { revalidatePath } from 'next/cache';
 import {
   generateQuizQuestion,
   type GenerateQuizQuestionInput,
@@ -44,9 +43,6 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
     console.log(`Query path for new topic: users/${uid}/topics`); // DEBUG
     await addDoc(userTopicsCollection, newTopicData);
     
-    // The dashboard page will refetch on its own after this action is successful.
-    // revalidatePath('/dashboard');
-    // revalidatePath('/dashboard/all-topics');
     return { success: true, message: `Topic "${validatedFields.data.title}" added.` };
   } catch (error: any) {
     console.error("Firestore Error on addTopic:", error.code, error.message); // DEBUG
@@ -112,6 +108,8 @@ export async function generateQuizQuestionAction(
     return output;
   } catch (error) {
     console.error('Error in quiz generation flow:', error);
+    // In a real app, you might want to return a more user-friendly error object
+    // instead of throwing, but for now, this will propagate the error up.
     throw new Error('Failed to get response from AI. Please try again.');
   }
 }
@@ -188,11 +186,6 @@ export async function submitQuizAnswerAction(
     };
 
     const retrievabilityAfter = calculateRetrievability(topicAfter);
-
-    revalidatePath('/dashboard');
-    revalidatePath('/dashboard/all-topics');
-    revalidatePath('/dashboard/weak-areas');
-    revalidatePath('/');
 
     return { topicBefore, topicAfter, wasCorrect, retrievabilityBefore, retrievabilityAfter };
   } catch (error: any) {

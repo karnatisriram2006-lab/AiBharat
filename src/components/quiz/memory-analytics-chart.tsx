@@ -44,7 +44,7 @@ const generateChartData = (result: QuizResult) => {
 };
 
 export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
-  const { topicAfter, wasCorrect, retrievabilityBefore, retrievabilityAfter } = result;
+  const { topicBefore, topicAfter, wasCorrect, retrievabilityBefore, retrievabilityAfter } = result;
   const chartData = generateChartData(result);
   
   const nextRevisionDistance = formatDistanceToNowStrict(parseISO(topicAfter.nextReviewAt));

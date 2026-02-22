@@ -39,10 +39,10 @@ export function MemoryOrb({ averageStrength }: { averageStrength: number }) {
               <div className={`absolute inset-0 rounded-full blur-2xl transition-colors ${glowColor} animate-orb-glow`}></div>
               <div className={`absolute inset-2 rounded-full bg-gradient-to-br transition-colors ${strengthColor}`}></div>
               <div className="relative flex flex-col items-center justify-center text-center">
-                <span className="text-3xl font-bold leading-none text-primary-foreground drop-shadow-lg transition-all group-hover:scale-105">
+                <span className="text-2xl font-bold leading-none text-primary-foreground drop-shadow-lg transition-all group-hover:scale-105">
                   {roundedStrength}%
                 </span>
-                <span className="mt-1 text-xs font-medium text-primary-foreground/80">
+                <span className="mt-1 text-[11px] font-medium text-primary-foreground/80">
                   Avg. Strength
                 </span>
               </div>

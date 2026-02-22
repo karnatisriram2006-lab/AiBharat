@@ -70,7 +70,7 @@ export function AppSidebar() {
             <SidebarMenuItem key={item.label}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname.startsWith(item.href)}
+                isActive={pathname === item.href}
                 tooltip={{ children: item.label, side: 'right' }}
               >
                 <Link href={item.href}>
@@ -85,8 +85,8 @@ export function AppSidebar() {
       <SidebarFooter className="p-2">
          <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={{ children: 'Settings', side: 'right' }}>
-              <Link href="#">
+            <SidebarMenuButton asChild tooltip={{ children: 'Settings', side: 'right' }} isActive={pathname.startsWith('/dashboard/settings')}>
+              <Link href="/dashboard/settings">
                 <Settings className={iconGlow} />
                 <span>Settings</span>
               </Link>

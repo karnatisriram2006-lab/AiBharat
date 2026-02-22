@@ -24,7 +24,7 @@ const hasEssentialKeys =
   firebaseConfig.authDomain &&
   firebaseConfig.projectId;
 
-if (hasEssentialKeys) {
+if (hasEssentialKeys && firebaseConfig.apiKey !== 'xxxxx_placeholder_xxxxx') {
   try {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
     db = getFirestore(app);
@@ -33,7 +33,7 @@ if (hasEssentialKeys) {
     console.error('Failed to initialize Firebase. Please check your configuration.', e);
   }
 } else {
-  console.warn('Firebase configuration is incomplete. Firebase services are disabled. Please populate your .env file with your project credentials.');
+  console.warn('Firebase configuration is incomplete or using placeholder values. Firebase services are disabled. Please populate your .env file with your project credentials.');
 }
 
 export { app, db, auth };

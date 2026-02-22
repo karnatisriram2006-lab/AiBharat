@@ -48,15 +48,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const userDoc = await getDoc(userDocRef);
         
         if (userDoc.exists()) {
+          console.log(`Auth: Found user document for UID: ${firebaseUser.uid}. Setting user state.`);
           setUser({ 
             uid: firebaseUser.uid, 
             email: firebaseUser.email, 
             name: userDoc.data().name 
           });
         } else {
-            // Self-healing: If user is authenticated but doc doesn't exist, create it.
-            // This handles users who signed up before the setDoc logic was in place.
-            console.warn(`User document not found for UID: ${firebaseUser.uid}. Creating it now.`);
+            console.warn(`Auth: User document not found for authenticated user UID: ${firebaseUser.uid}.`);
+            console.log("Auth: Starting self-healing process to create user document...");
             const newUserData = {
                 name: firebaseUser.displayName || "Learner",
                 email: firebaseUser.email,
@@ -66,15 +66,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             };
             try {
               await setDoc(userDocRef, newUserData);
-              console.log("Self-healing: User document created successfully.");
+              console.log("Auth: Self-healing successful. User document created in Firestore.");
               setUser({
                   uid: firebaseUser.uid,
                   email: firebaseUser.email,
                   name: newUserData.name
               });
             } catch (error) {
-              console.error("Failed to create user document on-the-fly:", error);
-              // Sign out the user if doc creation fails to prevent inconsistent state
+              console.error("Auth: CRITICAL - Self-healing failed. Could not create user document:", error);
               await firebaseSignOut(auth);
             }
         }
@@ -113,7 +112,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log("User document created successfully on signup.");
     } catch(error) {
         console.error("Firestore error during user document creation:", error);
-        // This is a critical error, but we'll let the self-healing mechanism handle it on next login.
     }
 
     return userCredential;

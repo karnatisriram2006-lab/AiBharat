@@ -39,7 +39,11 @@ export default function AllTopicsPage() {
       }, 
       (err) => {
         console.error("Firestore onSnapshot error in all-topics:", err);
-        setError("Permission Denied. Your request to fetch topics was blocked by Firestore security rules. Please go to your Firebase Console, navigate to the Firestore 'Rules' tab, and ensure your rules have been published correctly.");
+        if (err.code === 'permission-denied') {
+          setError("ACTION REQUIRED: Your Firestore Security Rules are blocking your app. The rules you published are not correct. You must copy the rules from `firestore.rules` and publish them in your Firebase Console to fix this.");
+        } else {
+          setError("An unexpected error occurred while fetching your topics.");
+        }
         setIsLoading(false);
       }
     );
@@ -73,9 +77,28 @@ export default function AllTopicsPage() {
       {error && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Error Fetching Data</AlertTitle>
+          <AlertTitle>Action Required: Security Rules Mismatch</AlertTitle>
           <AlertDescription>
-            {error} <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Firebase Console</a>.
+            <div className="space-y-2">
+                <p>Your app is being blocked by your database security rules. This indicates that the rules published in your Firebase project are incorrect.</p>
+                <p className="font-semibold">To fix this, you must manually publish the correct rules:</p>
+                <ol className="list-decimal list-inside space-y-1 text-sm">
+                    <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-foreground">firestore.rules</code> file from the file explorer.</li>
+                    <li>Copy its entire contents.</li>
+                    <li>
+                        <a 
+                            href={`https://console.firebase.google.com/project/${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}/firestore/rules`} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="underline font-medium hover:text-destructive-foreground"
+                        >
+                            Click here to open the Firestore Rules editor
+                        </a>
+                        , then delete the current rules and paste the new ones.
+                    </li>
+                    <li>Click **Publish**. The app will work immediately after.</li>
+                </ol>
+            </div>
           </AlertDescription>
         </Alert>
       )}

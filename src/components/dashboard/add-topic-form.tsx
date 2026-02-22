@@ -1,7 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
-import { useEffect, useRef } from 'react';
+import { useFormStatus } from 'react-dom';
+import { useActionState, useEffect, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,7 +21,7 @@ function SubmitButton() {
 
 export function AddTopicForm() {
   const initialState = { message: null, errors: {} };
-  const [state, dispatch] = useFormState(addTopic, initialState);
+  const [state, dispatch] = useActionState(addTopic, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
 

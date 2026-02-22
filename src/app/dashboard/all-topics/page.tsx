@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -7,24 +8,32 @@ import { TopicList } from '@/components/dashboard/topic-list';
 import { useAuth } from '@/hooks/use-auth';
 import type { Topic } from '@/lib/types';
 import DashboardLoading from '../loading';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertTriangle } from 'lucide-react';
 
 export default function AllTopicsPage() {
   const { user } = useAuth();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
       setIsLoading(true);
+      setError(null);
       getTopics(user.uid)
-        .then(userTopics => {
-          const allTopicsSorted = [...userTopics].sort((a, b) => a.title.localeCompare(b.title));
-          setTopics(allTopicsSorted);
+        .then(result => {
+          if (result.success) {
+            const allTopicsSorted = [...result.topics].sort((a, b) => a.title.localeCompare(b.title));
+            setTopics(allTopicsSorted);
+          } else {
+            setError(result.error || 'An unknown error occurred.');
+          }
           setIsLoading(false);
         })
         .catch(error => {
           console.error("Failed to load topics:", error);
-          // You could show a toast or error message to the user here
+          setError('An unexpected client-side error occurred while fetching topics.');
           setIsLoading(false);
         });
     } else {
@@ -51,6 +60,16 @@ export default function AllTopicsPage() {
           A complete list of all your study topics.
         </p>
       </header>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error Fetching Data</AlertTitle>
+          <AlertDescription>
+            {error} <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Firebase Console</a>.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <TopicList 
         title="All Topics"

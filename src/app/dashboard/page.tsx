@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -11,21 +12,29 @@ import { CognitiveStabilityIndex } from '@/components/dashboard/cognitive-stabil
 import { CognitiveHeatmap } from '@/components/dashboard/cognitive-heatmap';
 import { useAuth } from '@/hooks/use-auth';
 import type { Topic } from '@/lib/types';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertTriangle } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchTopics = async () => {
     if (user) {
       setIsLoading(true);
+      setError(null);
       try {
-        const userTopics = await getTopics(user.uid);
-        setTopics(userTopics);
+        const result = await getTopics(user.uid);
+        if (result.success) {
+          setTopics(result.topics);
+        } else {
+          setError(result.error || 'An unknown error occurred.');
+        }
       } catch (error) {
         console.error("Failed to fetch dashboard topics:", error);
-        // You could show a toast notification here
+        setError('An unexpected client-side error occurred while fetching topics.');
       } finally {
         setIsLoading(false);
       }
@@ -69,6 +78,16 @@ export default function DashboardPage() {
             Welcome back, {user?.name || 'learner'}. Ready to strengthen your mind?
         </p>
       </header>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error Fetching Data</AlertTitle>
+          <AlertDescription>
+            {error} <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Firebase Console</a>.
+          </AlertDescription>
+        </Alert>
+      )}
       
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 lg:gap-14">
         <div className="lg:col-span-2 space-y-12">

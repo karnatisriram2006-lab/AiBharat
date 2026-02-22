@@ -54,41 +54,45 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
   }
 }
 
-export async function getTopics(uid: string): Promise<Topic[]> {
+export async function getTopics(uid: string): Promise<{ success: boolean; topics: Topic[]; error?: string; }> {
   console.log(`Attempting to get topics for UID: ${uid}`); // DEBUG
   if (!uid || !db) {
-    console.error("Firestore Error: User not authenticated or database not available.");
-    return [];
+    const errorMsg = "Firestore Error: User not authenticated or database not available.";
+    console.error(errorMsg);
+    return { success: false, topics: [], error: errorMsg };
   }
   try {
     const topicsCollection = collection(db, 'users', uid, 'topics');
     console.log(`Query path: users/${uid}/topics`); // DEBUG
     const topicSnapshot = await getDocs(topicsCollection);
     const topicsList = topicSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Topic));
-    return topicsList;
+    return { success: true, topics: topicsList };
   } catch (error: any) {
     console.error("Firestore Error on getTopics:", error.code, error.message); // DEBUG
-    throw new Error('Failed to fetch topics. Please check your permissions.');
+    const userMessage = 'Failed to fetch topics. This is likely a permissions issue. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.';
+    return { success: false, topics: [], error: userMessage };
   }
 }
 
-export async function getTopicById(uid: string, id: string): Promise<Topic | undefined> {
+export async function getTopicById(uid: string, id: string): Promise<{ success: boolean; topic?: Topic; error?: string; }> {
   console.log(`Attempting to get topic by ID for UID: ${uid}`); // DEBUG
   if (!uid || !db) {
-    console.error("Firestore Error: User not authenticated or database not available.");
-    return undefined;
+    const errorMsg = "Firestore Error: User not authenticated or database not available.";
+    console.error(errorMsg);
+    return { success: false, error: errorMsg };
   }
   try {
     const topicDocRef = doc(db, 'users', uid, 'topics', id);
     console.log(`Query path: users/${uid}/topics/${id}`); // DEBUG
     const topicSnap = await getDoc(topicDocRef);
     if (topicSnap.exists()) {
-      return { id: topicSnap.id, ...topicSnap.data() } as Topic;
+      return { success: true, topic: { id: topicSnap.id, ...topicSnap.data() } as Topic };
     }
-    return undefined;
+    return { success: false, error: "Topic not found." };
   } catch (error: any) {
     console.error("Firestore Error on getTopicById:", error.code, error.message); // DEBUG
-    throw new Error('Failed to fetch topic. Please check your permissions.');
+    const userMessage = 'Failed to fetch topic. This is likely a permissions issue. Please go to your Firebase Console, navigate to the Firestore "Rules" tab, and ensure your rules have been published correctly.';
+    return { success: false, error: userMessage };
   }
 }
 

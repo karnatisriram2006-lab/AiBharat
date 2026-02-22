@@ -66,8 +66,8 @@ export function MemoryAnalyticsChart({ result }: { result: QuizResult }) {
 
 
   return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-        <div className="w-full max-w-4xl animate-fade-in-up p-6 rounded-lg bg-surface backdrop-blur-lg border border-glass-border">
+    <div className="h-full w-full overflow-y-auto p-4 flex justify-center">
+        <div className="w-full max-w-4xl animate-fade-in-up p-6 rounded-lg bg-surface backdrop-blur-lg border border-glass-border my-auto">
             <header className="mb-8 text-center">
                 <h2 className="font-headline text-2xl text-primary">Cognitive Reinforcement Complete</h2>
                 <p className="text-muted-foreground">Analysis for: {topicAfter.title}</p>

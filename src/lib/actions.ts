@@ -32,12 +32,11 @@ export async function addTopic(uid: string, title: string): Promise<{ success: b
   const newTopicData = {
     title: validatedFields.data.title,
     createdAt: now.toISOString(),
-    stabilityScore: 2, // Adjusted as per audit
+    stabilityScore: 2,
     difficultyScore: 1,
     lastReviewedAt: now.toISOString(),
     nextReviewAt: addDays(now, 1).toISOString(),
     revisionHistory: [],
-    userId: uid,
   };
 
   try {

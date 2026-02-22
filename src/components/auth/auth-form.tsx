@@ -56,8 +56,8 @@ export function AuthForm({ type, onSwitch }: AuthFormProps) {
     try {
       if (type === 'signup') {
         await signUp(data.email, data.password, data.name);
-         toast({ title: "Account Created", description: "Welcome to MedhaMind. Please log in." });
-         onSwitch('login');
+        // The redirect will be handled by the page's auth effect.
+        toast({ title: "Account Created", description: "Welcome to MedhaMind. Redirecting..." });
       } else if (type === 'login') {
         await signIn(data.email, data.password);
         // The layout will redirect on successful auth

@@ -1,14 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Users can only read and write their own document in the 'users' collection
     match /users/{userId} {
-      // Users can only read and write to their own user document.
-      allow read, write: if request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
 
-      // Users can perform any action on topics within their own user document.
-      match /topics/{topicId} {
-        allow read, write: if request.auth.uid == userId;
-      }
+    // Users can read and write documents in the 'topics' subcollection of their own user document
+    match /users/{userId}/topics/{topicId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
